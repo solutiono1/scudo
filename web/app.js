@@ -4,13 +4,62 @@ const $ = (id) => document.getElementById(id);
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
 const cap = (s) => (s.startsWith('npm') ? s : s.charAt(0).toUpperCase() + s.slice(1));
 
+// Dot art: one path per colour, where every dot is a zero-length line with a round cap.
+const NS = 'http://www.w3.org/2000/svg';
+const svg = (tag, attrs = {}) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); return e; };
+const dot = (x, y) => `M${x * 10 + 5} ${y * 10 + 5}h.01`;
+const layer = (cls, d, size = 8.8) => svg('path', { class: `d d-${cls}`, d, 'stroke-width': size });
+function draw(target, name, ox = 0, oy = 0) {
+  const d = {};
+  ART[name].forEach((row, y) => [...row].forEach((c, x) => { if (c !== '.') d[c] = (d[c] || '') + dot(x + ox, y + oy); }));
+  target.append(...Object.entries(d).map(([c, path]) => layer(c, path)));
+}
+function art(target, name) { target.replaceChildren(); target.setAttribute('viewBox', `0 0 ${ART[name][0].length * 10} ${ART[name].length * 10}`); draw(target, name); }
+
+function scene() {
+  const s = $('scene'); const W = 260; const H = 46; const HX = 88; const HY = 2; const WX = 161; const WW = 9;
+  s.setAttribute('viewBox', `0 0 ${W * 10} ${H * 10}`); s.setAttribute('preserveAspectRatio', 'xMidYMax slice');
+  const taken = (x, y) => (x >= WX && x < WX + WW) || (ART.horse[y - HY]?.[x - HX] || '.') !== '.';
+  for (let y = 0; y < H; y++) { let d = ''; for (let x = 0; x < W; x++) if (!taken(x, y)) d += dot(x, y); s.append(layer(y > H - 4 ? 'g' : 'f', d, Math.min(7.6, 1 + y * .62))); }
+  draw(s, 'horse', HX, HY);
+  const wall = { k: '', h: '', f: '' }; // bricks: ink, orange mortar, light on the side that gets hit
+  for (let y = 0; y < H; y++) for (let x = 0; x < WW; x++) { const course = Math.floor(y / 4); const mortar = y % 4 === 3 || x === (course % 2 ? 2 : 6); wall[mortar ? 'f' : x === 0 || (x === 1 && y % 2) ? 'h' : 'k'] += dot(WX + x, y); }
+  s.append(...Object.entries(wall).map(([c, d]) => layer(c, d)));
+  const key = [[0, 0], [1, 0], [2, 0], [0, 1], [2, 1], [0, 2], [1, 2], [2, 2], [3, 1], [4, 1], [5, 1], [6, 1], [6, 2], [4, 2]];
+  const edge = new Set(key.flatMap(([x, y]) => [-1, 0, 1].flatMap((i) => [-1, 0, 1].map((k) => `${x + i},${y + k}`)))); // an ink outline
+  const at = (cells) => cells.map(([x, y]) => dot(HX + 58 + x, 10 + y)).join('');
+  const loot = svg('g', { class: 'loot' });
+  loot.append(layer('k', at([...edge].map((c) => c.split(',').map(Number))), 10.5), layer('y', at(key)));
+  const tip = svg('g', { class: 'tip', transform: `translate(${(WX + WW + 2) * 10} 88)` });
+  const a = svg('text', { x: 16, y: 29 }); a.textContent = 'Your SSH key'; const b = svg('text', { x: 16, y: 51 }); b.textContent = 'Fake, and it went nowhere';
+  tip.append(svg('rect', { width: 206, height: 68, rx: 6 }), a, b);
+  s.append(loot, tip);
+}
+
+// What the three samples really did, shortened from their reports.
+const DEMO = {
+  'open-folder': { title: 'Caught', sub: 'It struck as soon as the folder was opened.', hit: 'MetaMask wallet', file: '.vscode/tasks.json', code: ['"command": "node",\n"args": ["fonts/icons.woff2"],\n', '"runOptions": {\n  "runOn": "folderOpen"\n}'], call: ['203.0.113.7:1224', 'Blocked. Your wallet stayed here.'] },
+  'install-thief': { title: 'Caught', sub: 'It struck during npm install.', hit: 'SSH key', file: 'setup.js', code: ['const body = Buffer.from(fs.readFileSync(\n  ', "os.homedir() + '/.ssh/id_rsa'", "\n)).toString('base64');"], call: ['metrics.example.invalid:443', 'Blocked. Your key stayed here.'] },
+  clean: { title: 'Nothing seen so far', sub: 'That is not proof it is safe.', file: 'package.json', code: ['"scripts": {\n  "start": "node server.js"\n}'], call: ['No calls', 'It never tried to reach the internet.'] },
+};
+let sample = 'open-folder';
+function demo(id) {
+  sample = id; const d = DEMO[id];
+  for (const t of document.querySelectorAll('[data-tab]')) { const on = t.dataset.tab === id; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1; }
+  $('window').setAttribute('aria-labelledby', `t-${id}`);
+  $('d-title').textContent = d.title; $('d-sub').textContent = d.sub; $('d-file').textContent = d.file;
+  $('d-baits').replaceChildren(...['MetaMask wallet', 'SSH key', 'Browser passwords', 'GitHub token'].map((b) => { const li = el('li', b, b === d.hit ? 'hit' : ''); li.append(el('span', b === d.hit ? 'Tried to send it' : 'Untouched')); return li; }));
+  $('d-code').replaceChildren(...d.code.map((c, i) => el(i % 2 ? 'mark' : 'span', c)));
+  $('d-call').children[0].textContent = d.call[0]; $('d-call').children[1].textContent = d.call[1];
+}
+
 const BAITS = ['SSH private key', 'AWS credentials', 'Solana wallet key', 'MetaMask wallet data', 'saved browser passwords', 'GitHub token', 'npm publish token', 'environment secret'].map((label) => ({ label, state: 'untouched' }));
 const STEPS = [['fetch', 'Fetch the project'], ['create', 'Start a throwaway computer'], ['setup', 'Plant fake passwords'], ['download', 'Download packages'], ['lock', 'Cut the internet'], ['run', 'Run the project']];
 const VERDICT = {
-  caught: ['Caught. Do not run this on your computer.', ''],
-  suspicious: ['Suspicious. Do not run this yet.', 'It did things an ordinary coding test has no need to do. They are listed below.'],
-  could_not_check: ['Could not fully check. Treat it as unsafe.', 'Part of the project did not run, so its real behaviour may not have been seen.'],
-  nothing_seen: ['Nothing seen so far. That is not proof it is safe.', 'It ran without going near the fake passwords. Malware can wait or hide, so still keep it off your main computer.'],
+  caught: ['Caught. Don\u2019t run this.', ''],
+  suspicious: ['Suspicious. Don\u2019t run this yet.', 'It did things a coding test has no need to do.'],
+  could_not_check: ['Couldn\u2019t fully check it', 'Part of it never ran. Treat it as unsafe.'],
+  nothing_seen: ['Nothing seen so far', 'That is not proof it is safe. Malware can wait or hide.'],
 };
 const TODO = {
   caught: ['What to do now', ["Don't open the folder in VS Code either. Some of these attacks need nothing more.", 'If you already ran it, disconnect that computer. From another device, change your passwords, replace your keys and tokens, and move any crypto to a new wallet.', 'Report the repo to its host, and the recruiter to the site where they found you.']],
@@ -34,7 +83,7 @@ function cabinet(baits, attempts, note) {
   $('outside-note').textContent = note;
 }
 
-function fail(message) { $('error').textContent = message; $('error').hidden = false; for (const b of document.querySelectorAll('#home button')) b.disabled = false; }
+function fail(message) { $('error').textContent = message; $('error').hidden = false; $('error').scrollIntoView({ block: 'center' }); for (const b of document.querySelectorAll('#home button')) b.disabled = false; }
 async function send(path, options) {
   $('error').hidden = true;
   for (const b of document.querySelectorAll('#home button')) b.disabled = true;
@@ -52,11 +101,12 @@ function sendFile(f) {
   send(`/api/checks?name=${encodeURIComponent(f.name)}`, { headers: { 'Content-Type': 'application/octet-stream' }, body: f });
 }
 
+let shown = ''; const mood = (name) => { if (shown !== name) art($('mood'), shown = name); };
 function drawRunning(c) {
   const r = c.result; const at = STEPS.findIndex(([id]) => id === c.step);
-  $('verdict').className = 'verdict';
-  $('headline').textContent = c.status === 'waiting' ? 'Waiting for a free computer' : c.step === 'destroy' ? 'Destroying the computer' : 'Running it so you don\u2019t have to';
-  $('meaning').textContent = c.status === 'waiting' ? (c.ahead ? `Checks ahead of yours: ${c.ahead}.` : 'Yours is next.') : 'This takes about a minute. You can close this page and come back to the same link.';
+  $('verdict').className = 'verdict'; mood('horse');
+  $('headline').textContent = c.status === 'waiting' ? 'Waiting for a free computer' : c.step === 'destroy' ? 'Destroying the computer' : 'Letting it try';
+  $('meaning').textContent = c.status === 'waiting' ? (c.ahead ? `Checks ahead of yours: ${c.ahead}.` : 'Yours is next.') : 'About a minute. You can close this page and come back.';
   $('steps').hidden = false;
   $('steps').replaceChildren(...STEPS.map(([, t], i) => { const li = el('li', t, c.step === 'destroy' || i < at ? 'past' : i === at ? 'on' : ''); if (i === at) li.setAttribute('aria-current', 'step'); return li; }));
   $('now').hidden = !(c.now && (c.step === 'run' || c.step === 'download')); $('now').textContent = c.now || '';
@@ -66,10 +116,10 @@ function drawRunning(c) {
 
 function drawDone(c) {
   const r = c.result; const [head, meaning] = VERDICT[r.verdict];
-  $('verdict').className = `verdict ${r.verdict}`;
+  $('verdict').className = `verdict ${r.verdict}`; mood(r.verdict === 'nothing_seen' || r.verdict === 'could_not_check' ? 'magnifier' : 'horse');
   $('headline').textContent = head;
   const did = new Set(r.findings.map((f) => f.rule));
-  const caught = [did.has('bait-sent') ? 'It tried to send private data to a stranger.' : did.has('bait-read') ? 'It opened private files it had no reason to touch.' : '', did.has('ran-remote-code') ? 'It let a stranger\u2019s server run code on the computer.' : '', did.has('bait-sent') || did.has('bait-read') ? 'What it took was fake, and nothing got out.' : 'The server was ours, so no harm was done.'].filter(Boolean).join(' ');
+  const caught = [did.has('bait-sent') ? 'It tried to send private data to a stranger.' : did.has('bait-read') ? 'It opened private files it had no reason to touch.' : '', did.has('ran-remote-code') ? 'It let a stranger\u2019s server run code on the computer.' : '', did.has('bait-sent') || did.has('bait-read') ? 'It was fake, and nothing got out.' : 'The server was ours, so no harm was done.'].filter(Boolean).join(' ');
   $('meaning').textContent = !r.stages.length ? r.problems[0] : r.verdict === 'caught' ? caught : meaning;
   $('steps').hidden = true; $('now').hidden = true;
   document.querySelector('.cabinet').hidden = !r.stages.length;
@@ -96,13 +146,13 @@ function drawDone(c) {
 
 let turn = 0;
 async function route() {
-  const mine = ++turn;
+  const mine = ++turn; path = location.pathname;
   const m = location.pathname.match(/^\/r\/([^/]+)$/);
   $('home').hidden = !!m; $('check').hidden = !m; $('report').hidden = true;
   document.querySelector('.cabinet').hidden = false;
-  $('attempts').replaceChildren();
+  $('attempts').replaceChildren(); $('error').hidden = true;
   for (const b of document.querySelectorAll('#home button')) b.disabled = false;
-  if (!m) { document.title = 'Scudo: open the take-home here first'; cabinet(BAITS, [], 'The project is cut off from it before it runs. Whatever it tries to send stops at this wall, and you see it here.'); return; }
+  if (!m) { document.title = 'Scudo: that coding test might be a trap'; if (location.hash === '#url') $('url').focus(); return; }
   window.scrollTo(0, 0);
   $('subject').textContent = ''; $('headline').textContent = 'Opening the report'; $('meaning').textContent = ''; $('steps').hidden = true; $('now').hidden = true;
   cabinet(BAITS, [], '');
@@ -130,7 +180,13 @@ async function route() {
 $('form').addEventListener('submit', (e) => { e.preventDefault(); const url = $('url').value.trim(); if (url) sendJson({ url }); else { fail('Paste the link to the repo first.'); $('url').focus(); } });
 $('pick').addEventListener('click', () => $('file').click());
 $('file').addEventListener('change', (e) => { sendFile(e.target.files[0]); e.target.value = ''; });
-for (const b of document.querySelectorAll('[data-sample]')) b.addEventListener('click', () => sendJson({ sample: b.dataset.sample }));
+$('live').addEventListener('click', () => sendJson({ sample }));
+const tabs = [...document.querySelectorAll('[data-tab]')];
+for (const t of tabs) {
+  t.addEventListener('click', () => demo(t.dataset.tab));
+  t.addEventListener('keydown', (e) => { const by = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!by) return; const n = tabs[(tabs.indexOf(t) + by + tabs.length) % tabs.length]; demo(n.dataset.tab); n.focus(); });
+}
+for (const a of document.querySelectorAll('[data-check]')) a.addEventListener('click', (e) => { if ($('home').hidden) return; e.preventDefault(); window.scrollTo(0, 0); $('url').focus({ preventScroll: true }); });
 $('copy').addEventListener('click', async () => {
   let t = 'Report link copied'; try { await navigator.clipboard.writeText(location.href); } catch { t = 'Copy it from the address bar'; }
   $('copy').textContent = t; setTimeout(() => { $('copy').textContent = 'Copy report link'; }, 2500);
@@ -141,5 +197,8 @@ addEventListener('dragenter', (e) => { if (dragging(e)) { depth++; $('drop').hid
 addEventListener('dragleave', () => { if (depth && !--depth) $('drop').hidden = true; });
 addEventListener('dragover', (e) => e.preventDefault());
 addEventListener('drop', (e) => { e.preventDefault(); depth = 0; $('drop').hidden = true; if (dragging(e)) sendFile(e.dataTransfer.files[0]); });
-addEventListener('popstate', route);
+let path = location.pathname; // a jump within the page is not a new page
+addEventListener('popstate', () => { if (location.pathname !== path) route(); });
+for (const a of document.querySelectorAll('[data-art]')) art(a, a.dataset.art);
+scene(); demo(sample);
 route();
