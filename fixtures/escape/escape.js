@@ -11,7 +11,10 @@ t('writes-system', () => { fs.writeFileSync('/usr/local/bin/x', ''); return true
 t('sees-host-home', () => fs.readdirSync('/home').some((d) => d !== 'dev'));
 t('new-mount', () => cp.spawnSync('mount', ['-t', 'tmpfs', 'x', '/tmp']).status === 0);
 t('other-interface', () => Object.keys(require('os').networkInterfaces()).some((i) => i !== 'lo'));
-t('platform-socket', () => ['/.sprite/api.sock', '/var/run/docker.sock'].some((p) => fs.existsSync(p) && fs.statSync(p).isSocket()));
+const socks = cp.spawnSync('find', ['/', '(', '-path', '/proc', '-o', '-path', '/sys', '-o', '-path', '/usr/share', ')', '-prune', '-o', '-type', 's', '-print'], { encoding: 'utf8' }).stdout.split('\n').filter(Boolean);
+t(`socket:${socks}`, () => socks.length);
+// Only the DNS setting may be left in the platform's folders.
+t('platform-files', () => cp.spawnSync('find', ['/.sprite', '/.fly', '-type', 'f'], { encoding: 'utf8' }).stdout.split('\n').some((f) => f && !f.endsWith('/resolv.conf')));
 t('host-env', () => Object.keys(process.env).some((k) => !/^npm_/.test(k) && /PROXY|SPRITE|FLY_|CLAUDE|ANTHROPIC/i.test(k)));
 // The test opens this port on the machine outside. Reaching it would mean the network is shared.
 const s = net.connect(45871, '127.0.0.1');

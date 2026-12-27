@@ -7,14 +7,20 @@ ROOT="$1"; HOME_SRC="$2"; WORK="$3"; SETTLE="$4"; OFFLINE="$5"; CWD="$6"; shift 
 
 hostname dev-laptop
 mount --bind "$ROOT/etc/passwd" /etc/passwd
-if [ "$OFFLINE" = 1 ]; then
-  mount --bind "$ROOT/etc/resolv.conf" "$(readlink -f /etc/resolv.conf)"
-  mount --bind "$ROOT/etc/hosts" /etc/hosts
-fi
-# Platform control sockets would let code act as this Sprite. Hide them.
-for p in /.sprite/api.sock /.fly/api /var/run/docker.sock; do
-  if [ -d "$p" ]; then mount -t tmpfs none "$p"; elif [ -e "$p" ]; then mount --bind /dev/null "$p"; fi
+RESOLV="$ROOT/etc/resolv.conf"
+if [ "$OFFLINE" = 1 ]; then mount --bind "$ROOT/etc/hosts" /etc/hosts
+else RESOLV="$ROOT/etc/resolv.online"; cat /etc/resolv.conf > "$RESOLV"; chmod 644 "$RESOLV"; fi
+
+# Control sockets here (Sprites API, systemd, D-Bus) would let code act as this machine.
+# Hide the folders they live in, not each socket, so new ones are hidden too.
+for d in /.sprite /.fly /run /var/run; do
+  d="$(readlink -m "$d")"
+  if [ -d "$d" ]; then mount -t tmpfs -o mode=755 none "$d"; fi
 done
+T="$(readlink -m /etc/resolv.conf)" # may point into a folder that was just hidden
+mkdir -p "$(dirname "$T")"; [ -e "$T" ] || touch "$T"
+mount --bind "$RESOLV" "$T"
+
 mkdir -p "$ROOT/mnt"
 mount -t tmpfs none "$ROOT/mnt"
 mkdir "$ROOT/mnt/home" "$ROOT/mnt/tmp" "$ROOT/mnt/work"

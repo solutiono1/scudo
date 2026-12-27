@@ -29,12 +29,14 @@ What it does, checked by `node --test`:
 
 - Project code runs in its own network with no route out. A fake internet answers it and records what was sent.
 - Project code runs as an unprivileged user and cannot see the tracer, the logs or processes outside.
+- On Sprites (`control/sprite.js`), Fly's `deny *` network policy is a second lock, enforced outside the machine. Before the project runs, `chamber/leaktest.js` tries 8 ways to get an answer from the real internet. It must succeed on the open network first and fail completely once locked, or the project is not run. Checked by hand on Sprites 2 on Dec 27, 2026: 8 open before, 0 after, in all five sample projects.
+- Each check gets its own Sprite, with no connectors granted to it, and the Sprite is destroyed afterwards.
 - The verdict comes from fixed rules in `control/rules.js`. A missing or broken report is never treated as good news.
 
 What it does not do:
 
-- It has been tested on an ordinary Linux machine, **not yet on a Sprite**. The outer lock (Fly's `deny *` network policy) is not wired up yet.
-- While packages download, the machine is online. Install scripts are off and no bait is present, but npm itself is parsing untrusted input.
+- While packages download, the machine can read from the npm registry, and nothing else. Install scripts are off and no bait is present, but npm itself is parsing untrusted input.
+- Code can tell it is on a Sprite, for example from `/etc/resolv.conf` or the empty `/.sprite` folder.
 - It shares a kernel with the machine it runs on. A kernel exploit would get out, which is why it belongs in a throwaway Sprite.
 - It can miss code that waits longer than the check, detects virtual machines, or only attacks Windows or macOS.
 - If code reads a secret, encrypts it and sends it, the read is caught but the sending may not be recognised.

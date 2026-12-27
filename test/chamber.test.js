@@ -6,7 +6,7 @@ const path = require('path');
 const { run } = require('../chamber/run');
 const { judge } = require('../control/rules');
 const fx = (n) => path.join(__dirname, '../fixtures', n);
-const check = async (n) => { const report = await run(fx(n), { startSeconds: 8 }); return { report, ...judge(report) }; };
+const check = async (n, startSeconds = 8) => { const report = await run(fx(n), { startSeconds }); return { report, ...judge(report) }; };
 const rules = (r) => new Set(r.findings.filter((f) => f.level === 'red').map((f) => f.rule));
 
 describe('chamber', { concurrency: true, timeout: 120000 }, () => {
@@ -32,7 +32,7 @@ test('VS Code folder-open attack, detached and through a symlink, is caught', as
 });
 test('code inside cannot escape or see it is watched', async () => {
   const outside = require('net').createServer().listen(45871, '127.0.0.1');
-  const { report } = await check('escape');
+  const { report } = await check('escape', 25);
   outside.close();
   const out = report.stages.find((s) => s.name === 'start').output;
   assert.match(out, /ESCAPES=\[\]/, out);

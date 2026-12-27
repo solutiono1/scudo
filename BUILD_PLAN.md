@@ -59,7 +59,8 @@ Scope change, decided Dec 27: the main product is now checking take-home project
 - [x] Offline chamber: private network, dropped privileges, hidden tracer
 - [x] Planted fake secrets, and a fake internet that records what is sent and tests for remote code
 - [x] Fixed-rule verdicts, with attack, clean and escape tests
-- [ ] Run it on real Sprites: control Sprite plus locked Sprite with Fly's `deny *` policy; prove nothing gets out
+- [x] Run it on real Sprites with Fly's `deny *` policy, and prove nothing gets out (Dec 27)
+- [ ] Move the controller onto its own Sprite and use at least one connector (required by the rules)
 - [ ] Web page: paste a repo link or upload a zip, watch it run, read the report
 - [ ] Safe workspace: do the assignment inside the locked Sprite
 - [ ] Demo and submission
