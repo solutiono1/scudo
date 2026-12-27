@@ -119,7 +119,7 @@ footer p { max-width: 27em; margin-top: 1rem; }
 .verdict { background: var(--pink); padding-top: 9rem; padding-bottom: 3.5rem; display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 2rem; }
 .verdict.caught { background: var(--orange); }
 .verdict.suspicious { background: var(--yellow); --h: var(--orange); }
-.verdict.could_not_check, .verdict.nothing_seen { background: var(--blush); --h: var(--orange); }
+.verdict.could_not_check, .verdict.nothing_seen { background: var(--blush); --h: var(--orange); --y: var(--ink); } /* an empty lens: no bug was found */
 .verdict h1 { font-size: clamp(2.7rem, 5.6vw, 5rem); max-width: 11em; }
 .verdict .lead { margin-top: 1.1rem; max-width: 32em; }
 .verdict .art { height: clamp(11rem, 21vw, 17.5rem); width: auto; }
@@ -180,6 +180,7 @@ aside li + li { margin-top: .6rem; }
   .navlink { display: none; }
   .nav { top: 1rem; gap: 1.25rem; }
   .scene { height: 11.5rem; }
+  .tip { display: none; }
   .stage { padding: 1.5rem .75rem 0; }
   .top { flex-direction: column; align-items: stretch; padding: 1.25rem; }
   .left, .right { padding: 1.25rem; }
