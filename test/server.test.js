@@ -15,7 +15,7 @@ async function app(t, o = {}) {
   await new Promise((r) => s.listen(0, '127.0.0.1', r));
   t.after(() => { s.close(); s.closeAllConnections(); fs.rmSync(dataDir, { recursive: true, force: true }); });
   const base = `http://127.0.0.1:${s.address().port}`;
-  const post = (body, type = 'application/json') => fetch(`${base}/api/checks`, { method: 'POST', headers: { 'Content-Type': type }, body: type === 'application/json' ? JSON.stringify(body) : body });
+  const post = (body, type = 'application/json') => fetch(`${base}/api/checks?agree=1`, { method: 'POST', headers: { 'Content-Type': type }, body: type === 'application/json' ? JSON.stringify(body) : body });
   const done = async (id) => { for (;;) { const c = await (await fetch(`${base}/api/checks/${id}`)).json(); if (c.status === 'done') return c; await new Promise((r) => setTimeout(r, 10)); } };
   return { base, post, done, dataDir };
 }
@@ -71,11 +71,48 @@ test('bad input, full queue and odd paths are turned away', async (t) => {
   const { base, post, done } = await app(t, { check: () => held.then(() => ok), atOnce: 1, maxQueue: 1 });
   assert.strictEqual((await post('not an archive', 'application/octet-stream')).status, 400);
   assert.strictEqual((await post({ sample: '../chamber' })).status, 400);
-  assert.strictEqual((await post({ url: 'http://localhost/a/b' })).status, 400);
+  assert.strictEqual((await post({ url: 'http://localhost/a/b', agree: true })).status, 400);
   assert.strictEqual((await post('x', 'text/plain')).status, 415);
   for (const p of ['/api/checks/..%2f..%2fetc', '/../control/server.js', '/fonts/..%2findex.html', '/nope.js']) assert.strictEqual((await fetch(base + p)).status, 404, p);
   assert.match((await fetch(base)).headers.get('content-security-policy'), /default-src 'none'/);
   const r = []; for (let i = 0; i < 3; i++) r.push(await post({ sample: 'clean' }));
   assert.deepStrictEqual(r.map((x) => x.status), [201, 201, 429]);
   release(); for (const x of r.slice(0, 2)) await done((await x.json()).id);
+});
+test('a project is only taken after the age and terms box is ticked', async (t) => {
+  let ran = 0; const { base, post } = await app(t, { check: async () => { ran++; return ok; } });
+  for (const agree of [undefined, false, 'true']) { const r = await post({ url: 'https://github.com/a/b', agree }); assert.strictEqual(r.status, 400); assert.match((await r.json()).error, /16 or older/); }
+  const r = await fetch(`${base}/api/checks?name=x.zip`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: 'PK' });
+  assert.strictEqual(r.status, 400); assert.match((await r.json()).error, /16 or older/); assert.strictEqual(ran, 0);
+});
+test('only the browser that started a check can delete its report', async (t) => {
+  let release; const held = new Promise((r) => { release = r; });
+  const { base, post, done, dataDir } = await app(t, { check: () => held.then(() => ok) });
+  const { id, deleteKey } = await (await post({ sample: 'clean' })).json();
+  const del = (key) => fetch(`${base}/api/checks/${id}`, { method: 'DELETE', headers: key ? { 'X-Delete-Key': key } : {} });
+  assert.strictEqual((await del(deleteKey)).status, 409);
+  release(); const c = await done(id); await new Promise((r) => setTimeout(r, 20));
+  assert.strictEqual(c.del, undefined); assert.strictEqual(c.deleteKey, undefined);
+  assert.ok(!fs.readFileSync(path.join(dataDir, `${id}.json`), 'utf8').includes(deleteKey));
+  assert.strictEqual((await del()).status, 403); assert.strictEqual((await del('wrong')).status, 403);
+  assert.strictEqual((await del(deleteKey)).status, 200);
+  assert.ok(!fs.existsSync(path.join(dataDir, `${id}.json`))); assert.strictEqual((await fetch(`${base}/api/checks/${id}`)).status, 404);
+});
+test('reports older than 30 days are deleted', async (t) => {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'scudo-web-'));
+  const save = (id, days) => fs.writeFileSync(path.join(dataDir, `${id}.json`), JSON.stringify({ id, name: 'x', status: 'done', created: Date.now() - days * 864e5, result: {} }));
+  save('o'.repeat(22), 31); save('n'.repeat(22), 29);
+  const { base, post } = await app(t, { dataDir });
+  assert.deepStrictEqual(fs.readdirSync(dataDir), [`${'n'.repeat(22)}.json`]);
+  save('p'.repeat(22), 31); assert.strictEqual((await fetch(`${base}/api/checks/${'p'.repeat(22)}`)).status, 404);
+  save('q'.repeat(22), 31); await post({ sample: 'clean' }); assert.ok(!fs.existsSync(path.join(dataDir, `${'q'.repeat(22)}.json`)));
+});
+test('the policy pages exist, and nothing on the site loads from elsewhere or sets a cookie', async (t) => {
+  const { base } = await app(t);
+  for (const p of ['/', '/terms', '/privacy', '/cookies']) {
+    const r = await fetch(base + p); const html = await r.text();
+    assert.strictEqual(r.status, 200, p); assert.strictEqual(r.headers.get('set-cookie'), null);
+    assert.doesNotMatch(html, /(?:src|srcset)="(?:https?:)?\/\//); assert.doesNotMatch(html, /<link[^>]+href="https?:/);
+    for (const l of ['/terms', '/privacy', '/cookies']) assert.ok(html.includes(`href="${l}"`), `${p} links ${l}`);
+  }
 });

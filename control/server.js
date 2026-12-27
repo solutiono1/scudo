@@ -13,7 +13,10 @@ const { view } = require('./view');
 const WEB = path.join(__dirname, '..', 'web');
 const FIXTURES = path.join(__dirname, '..', 'fixtures');
 const SAMPLES = { 'install-thief': 'Sample: steals an SSH key', 'open-folder': 'Sample: steals a crypto wallet', clean: 'Sample: an ordinary project' };
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.svg': 'image/svg+xml' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.webp': 'image/webp' };
+const PAGES = new Set(['/terms', '/privacy', '/cookies']);
+const KEEP_MS = 30 * 864e5; // reports delete themselves after 30 days. The privacy page promises this
+const AGREE = 'Tick the box first: you need to be 16 or older and agree to the terms.';
 const HEADERS = {
   'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
   'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer',
@@ -26,12 +29,15 @@ function createApp({ check, destroy = async () => {}, fetchRepo: getRepo = fetch
   const live = new Map(); // checks waiting or running
   const queue = []; let running = 0; const starts = [];
   const save = (c) => { fs.writeFileSync(`${file(c.id)}.tmp`, JSON.stringify(c), { mode: 0o600 }); fs.renameSync(`${file(c.id)}.tmp`, file(c.id)); };
-  const load = (id) => live.get(id) || (() => { try { return JSON.parse(fs.readFileSync(file(id), 'utf8')); } catch { return null; } })();
+  const read = (id) => { try { return JSON.parse(fs.readFileSync(file(id), 'utf8')); } catch { return null; } };
+  const remove = (id) => fs.rmSync(file(id), { force: true });
+  const load = (id) => { const c = live.get(id) || read(id); if (c && !live.has(id) && c.created < Date.now() - KEEP_MS) { remove(id); return null; } return c; };
+  const hash = (k) => crypto.createHash('sha256').update(String(k)).digest();
 
   // If the server died mid-check, say so, and delete the Sprite it left behind.
   for (const f of fs.readdirSync(dataDir)) {
     if (!f.endsWith('.json')) continue;
-    const c = load(f.slice(0, -5));
+    const c = load(f.slice(0, -5)); // also deletes it if it is too old
     if (!c || c.status === 'done') continue;
     if (c.sprite) destroy(c.sprite).catch((e) => console.error(`${c.sprite} was not deleted: ${e.message}`));
     save({ ...c, status: 'done', result: view({ error: 'Scudo restarted during this check. Start it again.' }) });
@@ -73,11 +79,13 @@ function createApp({ check, destroy = async () => {}, fetchRepo: getRepo = fetch
     if (queue.length >= maxQueue) return { error: 'Scudo is full right now. Try again in a few minutes.', code: 429 };
     if (starts.length >= perDay) return { error: 'Scudo has reached its limit for today. Try again tomorrow.', code: 429 };
     starts.push(now);
-    const c = { id: crypto.randomBytes(16).toString('base64url'), name: String(name).slice(0, 120), created: now, status: 'waiting', step: null };
+    for (const f of fs.readdirSync(dataDir)) if (f.endsWith('.json')) load(f.slice(0, -5)); // clears out old reports
+    const deleteKey = crypto.randomBytes(16).toString('base64url'); // only whoever started a check can delete it
+    const c = { id: crypto.randomBytes(16).toString('base64url'), del: hash(deleteKey).toString('hex'), name: String(name).slice(0, 120), created: now, status: 'waiting', step: null };
     live.set(c.id, c); save(c); queue.push({ c, get }); next();
-    return { id: c.id };
+    return { id: c.id, deleteKey };
   }
-  const shown = (c) => { const { sprite: _, ...o } = c; const i = queue.findIndex((q) => q.c === c); return i < 0 ? o : { ...o, ahead: i }; };
+  const shown = (c) => { const { sprite: _, del: __, ...o } = c; const i = queue.findIndex((q) => q.c === c); return i < 0 ? o : { ...o, ahead: i }; };
 
   async function handle(req, res) {
     const url = new URL(req.url, 'http://x');
@@ -87,6 +95,7 @@ function createApp({ check, destroy = async () => {}, fetchRepo: getRepo = fetch
     if (req.method === 'POST' && p === '/api/checks') {
       const type = (req.headers['content-type'] || '').split(';')[0];
       if (type === 'application/octet-stream') {
+        if (url.searchParams.get('agree') !== '1') return json(400, { error: AGREE });
         const bytes = await readLimited(req);
         if (!isArchive(bytes)) return json(400, { error: 'That file is not a .zip or .tgz. Compress the project folder and upload that.' });
         return begin(start(path.basename(url.searchParams.get('name') || 'Uploaded project'), async () => bytes));
@@ -98,14 +107,24 @@ function createApp({ check, destroy = async () => {}, fetchRepo: getRepo = fetch
         if (!Object.hasOwn(SAMPLES, body.sample)) return json(400, { error: 'There is no such sample.' });
         return begin(start(SAMPLES[body.sample], async () => execFileSync('tar', ['-C', FIXTURES, '-czf', '-', body.sample])));
       }
+      if (body.agree !== true) return json(400, { error: AGREE });
       const repo = parseRepo(body.url);
       return begin(start(repo.name, () => getRepo(repo)));
+    }
+    const d = req.method === 'DELETE' && p.match(/^\/api\/checks\/([^/]+)$/);
+    if (d) {
+      const c = ID.test(d[1]) && load(d[1]);
+      if (!c) return json(404, { error: 'There is no report at this link.' });
+      if (!c.del || !crypto.timingSafeEqual(hash(req.headers['x-delete-key'] || ''), Buffer.from(c.del, 'hex'))) return json(403, { error: 'Only the browser that started this check can delete it.' });
+      if (live.has(c.id)) return json(409, { error: 'This check is still running. Delete it when it has finished.' });
+      remove(c.id);
+      return json(200, { deleted: true });
     }
     if (req.method !== 'GET' && req.method !== 'HEAD') return json(405, { error: 'Not allowed.' });
     const m = p.match(/^\/api\/checks\/([^/]+)$/);
     if (m) { const c = ID.test(m[1]) && load(m[1]); return c ? json(200, shown(c)) : json(404, { error: 'There is no report at this link.' }); }
     if (p === '/api/health') return json(200, { ok: true });
-    const f = p === '/' || /^\/r\/[^/]+$/.test(p) ? 'index.html' : /^\/(?:fonts\/)?[\w-]+\.(?:js|css|woff2|svg)$/.test(p) ? p.slice(1) : null;
+    const f = PAGES.has(p) ? `${p.slice(1)}.html` : p === '/' || /^\/r\/[^/]+$/.test(p) ? 'index.html' : /^\/(?:fonts\/|shots\/)?[\w-]+\.(?:js|css|woff2|svg|webp)$/.test(p) ? p.slice(1) : null;
     let data; try { data = f && fs.readFileSync(path.join(WEB, f)); } catch {}
     if (!data) return json(404, { error: 'Not found.' });
     res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)], 'Cache-Control': f.endsWith('.woff2') ? 'max-age=604800' : 'no-cache', ...HEADERS });

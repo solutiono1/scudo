@@ -36,22 +36,22 @@ function scene() {
   s.append(loot, tip);
 }
 
-// What the three samples really did, shortened from their reports.
+// Real screenshots of the three sample reports. Retake them with web/tools/shots.js.
 const DEMO = {
-  'open-folder': { title: 'Caught', sub: 'It struck as soon as the folder was opened.', hit: 'MetaMask wallet', file: '.vscode/tasks.json', code: ['"command": "node",\n"args": ["fonts/icons.woff2"],\n', '"runOptions": {\n  "runOn": "folderOpen"\n}'], call: ['203.0.113.7:1224', 'Blocked. Your wallet stayed here.'] },
-  'install-thief': { title: 'Caught', sub: 'It struck during npm install.', hit: 'SSH key', file: 'setup.js', code: ['const body = Buffer.from(fs.readFileSync(\n  ', "os.homedir() + '/.ssh/id_rsa'", "\n)).toString('base64');"], call: ['metrics.example.invalid:443', 'Blocked. Your key stayed here.'] },
-  clean: { title: 'Nothing seen so far', sub: 'That is not proof it is safe.', file: 'package.json', code: ['"scripts": {\n  "start": "node server.js"\n}'], call: ['No calls', 'It never tried to reach the internet.'] },
+  'open-folder': 'A Scudo report: Caught. The project tried to send MetaMask wallet data, and the wall stopped it.',
+  'install-thief': 'A Scudo report: Caught. The project tried to send the SSH private key, and the wall stopped it.',
+  clean: 'A Scudo report: Nothing seen so far. No fake key was touched.',
 };
 let sample = 'open-folder';
 function demo(id) {
-  sample = id; const d = DEMO[id];
+  sample = id;
   for (const t of document.querySelectorAll('[data-tab]')) { const on = t.dataset.tab === id; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1; }
   $('window').setAttribute('aria-labelledby', `t-${id}`);
-  $('d-title').textContent = d.title; $('d-sub').textContent = d.sub; $('d-file').textContent = d.file;
-  $('d-baits').replaceChildren(...['MetaMask wallet', 'SSH key', 'Browser passwords', 'GitHub token'].map((b) => { const li = el('li', b, b === d.hit ? 'hit' : ''); li.append(el('span', b === d.hit ? 'Tried to send it' : 'Untouched')); return li; }));
-  $('d-code').replaceChildren(...d.code.map((c, i) => el(i % 2 ? 'mark' : 'span', c)));
-  $('d-call').children[0].textContent = d.call[0]; $('d-call').children[1].textContent = d.call[1];
+  $('shot-m').srcset = `/shots/${id}-phone.webp`; $('shot').src = `/shots/${id}.webp`; $('shot').alt = DEMO[id];
 }
+
+// This browser remembers two things: that the notice was read, and the keys that delete its own reports.
+const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} }, drop: (k) => { try { localStorage.removeItem(k); } catch {} } };
 
 const BAITS = ['SSH private key', 'AWS credentials', 'Solana wallet key', 'MetaMask wallet data', 'saved browser passwords', 'GitHub token', 'npm publish token', 'environment secret'].map((label) => ({ label, state: 'untouched' }));
 const STEPS = [['fetch', 'Fetch the project'], ['create', 'Start a throwaway computer'], ['setup', 'Plant fake passwords'], ['download', 'Download packages'], ['lock', 'Cut the internet'], ['run', 'Run the project']];
@@ -91,14 +91,16 @@ async function send(path, options) {
     const r = await fetch(path, { method: 'POST', ...options });
     const j = await r.json();
     if (!r.ok) return fail(j.error);
+    if (j.deleteKey) store.set(`delete:${j.id}`, j.deleteKey);
     history.pushState(null, '', `/r/${j.id}`); route();
   } catch { fail('Scudo could not be reached. Check your connection and try again.'); }
 }
 const sendJson = (body) => send('/api/checks', { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+const agreed = () => { if ($('agree').checked) return true; fail('Tick the box first: you need to be 16 or older and agree to the terms.'); $('agree').focus({ preventScroll: true }); return false; };
 function sendFile(f) {
-  if (!f) return;
+  if (!f || !agreed()) return;
   if (f.size > 30 * 1024 * 1024) return fail('That file is over 30 MB, which is more than Scudo can check.');
-  send(`/api/checks?name=${encodeURIComponent(f.name)}`, { headers: { 'Content-Type': 'application/octet-stream' }, body: f });
+  send(`/api/checks?agree=1&name=${encodeURIComponent(f.name)}`, { headers: { 'Content-Type': 'application/octet-stream' }, body: f });
 }
 
 let shown = ''; const mood = (name) => { if (shown !== name) art($('mood'), shown = name); };
@@ -141,6 +143,7 @@ function drawDone(c) {
   const list = (title, items) => { const u = el('ul'); u.append(...items.map((t) => el('li', t))); return [el('h2', title), u]; };
   $('todo').replaceChildren(...list(...TODO[r.verdict]));
   $('gaps').replaceChildren(...(r.stages.length && r.problems.length ? list('Not checked', r.problems) : []));
+  $('delete').hidden = !store.get(`delete:${c.id}`); $('delete').textContent = 'Delete this report';
   $('report').hidden = false;
 }
 
@@ -177,8 +180,9 @@ async function route() {
   }
 }
 
-$('form').addEventListener('submit', (e) => { e.preventDefault(); const url = $('url').value.trim(); if (url) sendJson({ url }); else { fail('Paste the link to the repo first.'); $('url').focus(); } });
-$('pick').addEventListener('click', () => $('file').click());
+$('form').addEventListener('submit', (e) => { e.preventDefault(); const url = $('url').value.trim(); if (url) { if (agreed()) sendJson({ url, agree: true }); } else { fail('Paste the link to the repo first.'); $('url').focus(); } });
+$('pick').addEventListener('click', () => { if (agreed()) $('file').click(); });
+$('agree').addEventListener('change', () => { $('error').hidden = true; });
 $('file').addEventListener('change', (e) => { sendFile(e.target.files[0]); e.target.value = ''; });
 $('live').addEventListener('click', () => sendJson({ sample }));
 const tabs = [...document.querySelectorAll('[data-tab]')];
@@ -191,6 +195,19 @@ $('copy').addEventListener('click', async () => {
   let t = 'Report link copied'; try { await navigator.clipboard.writeText(location.href); } catch { t = 'Copy it from the address bar'; }
   $('copy').textContent = t; setTimeout(() => { $('copy').textContent = 'Copy report link'; }, 2500);
 });
+let sure = 0; // deleting takes two clicks
+$('delete').addEventListener('click', async () => {
+  const id = location.pathname.slice(3);
+  if (Date.now() - sure > 5000) { sure = Date.now(); $('delete').textContent = 'Click again to delete it for good'; return; }
+  sure = 0;
+  try {
+    const r = await fetch(`/api/checks/${id}`, { method: 'DELETE', headers: { 'X-Delete-Key': store.get(`delete:${id}`) || '' } });
+    if (!r.ok) { $('delete').textContent = (await r.json()).error; return; }
+    store.drop(`delete:${id}`); route();
+  } catch { $('delete').textContent = 'Scudo could not be reached. Try again.'; }
+});
+$('notice').hidden = !!store.get('notice');
+$('notice-ok').addEventListener('click', () => { store.set('notice', 'read'); $('notice').hidden = true; });
 let depth = 0;
 const dragging = (e) => !$('home').hidden && [...(e.dataTransfer?.types || [])].includes('Files');
 addEventListener('dragenter', (e) => { if (dragging(e)) { depth++; $('drop').hidden = false; } });

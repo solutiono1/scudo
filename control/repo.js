@@ -1,6 +1,7 @@
 'use strict';
 // Turns a link to a public repo into the bytes of its archive. Only known code hosts are contacted,
 // at addresses built here, so a pasted link can never point this server at anything else.
+const https = require('https');
 const MAX_BYTES = 30 * 1024 * 1024;
 const PART = /^[\w.-]{1,100}$/;
 const problem = (message) => Object.assign(new Error(message), { friendly: true });
@@ -46,11 +47,17 @@ async function readLimited(stream, max = MAX_BYTES) {
 }
 const isArchive = (b) => (b[0] === 0x1f && b[1] === 0x8b) || b.subarray(0, 4).toString('latin1') === 'PK\x03\x04';
 
-async function fetchRepo(parsed, get = fetch) {
+// A plain request, not fetch(): fetch adds browser headers, and GitLab then refuses the download as
+// hotlinking. Redirects are not followed, so the address stays one that was built above.
+const download = (url) => new Promise((ok, fail) => {
+  const req = https.get(url, { signal: AbortSignal.timeout(60000), headers: { 'User-Agent': 'scudo' } }, (res) => ok({ ok: res.statusCode === 200, body: res }));
+  req.on('error', fail);
+});
+async function fetchRepo(parsed, get = download) {
   for (const ref of parsed.refs) {
     let r;
-    try { r = await get(archiveUrl(parsed, ref), { redirect: 'error', signal: AbortSignal.timeout(60000) }); } catch { continue; }
-    if (!r.ok || !r.body) continue;
+    try { r = await get(archiveUrl(parsed, ref)); } catch { continue; }
+    if (!r.ok || !r.body) { if (r.body && r.body.destroy) r.body.destroy(); continue; }
     const b = await readLimited(r.body);
     if (isArchive(b)) return b;
   }

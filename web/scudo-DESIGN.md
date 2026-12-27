@@ -107,6 +107,7 @@ Few words and a lot of flat colour. If a section feels empty, make its picture b
 
 ## 7. Do's and Don'ts
 ### Do
+- Show the product with real screenshots, taken by `web/tools/shots.js`
 - Fill whole sections with one flat colour
 - Build every illustration on the 10px dot grid
 - Light the art from the upper left, and use one highlight tone

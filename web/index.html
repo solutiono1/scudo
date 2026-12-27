@@ -28,6 +28,7 @@
         <input id="url" name="url" type="text" inputmode="url" autocomplete="off" spellcheck="false" aria-label="Link to the repo" placeholder="Paste the repo link">
         <button class="btn" type="submit">Check it <svg class="i" aria-hidden="true"><use href="#i-arrow-right"/></svg></button>
       </div>
+      <label class="agree"><input type="checkbox" id="agree"> <span>I’m 16 or older and agree to the <a href="/terms">terms</a> and <a href="/privacy">privacy policy</a></span></label>
       <button type="button" class="upload" id="pick"><svg class="i" aria-hidden="true"><use href="#i-upload"/></svg> or upload the .zip</button>
       <input id="file" type="file" accept=".zip,.tgz,.gz" hidden>
       <p id="error" class="error" role="alert" hidden></p>
@@ -41,24 +42,19 @@
     <div class="cards">
       <article class="card orange"><svg class="art" data-art="key" aria-hidden="true"></svg><h3>We plant fake keys</h3><p>Wallets, passwords and tokens. None are real.</p></article>
       <article class="card pink"><svg class="art" data-art="globe" aria-hidden="true"></svg><h3>We cut the internet</h3><p>Whatever it grabs has nowhere to go.</p></article>
-      <article class="card cream"><svg class="art" data-art="magnifier" aria-hidden="true"></svg><h3>You see every move</h3><p>What it opened, and who it tried to call.</p></article>
+      <article class="card cream"><svg class="art" data-art="magnifier" aria-hidden="true"></svg><h3>You see what it did</h3><p>What it opened, and who it tried to call.</p></article>
     </div>
   </section>
 
   <section class="demo">
     <h2>Watch one get caught</h2>
-    <div class="tabs" role="tablist" aria-label="Sample projects">
+    <div class="picker"><div class="tabs" role="tablist" aria-label="Sample projects">
       <button role="tab" id="t-open-folder" data-tab="open-folder" aria-controls="window">Wallet thief</button>
       <button role="tab" id="t-install-thief" data-tab="install-thief" aria-controls="window">Key thief</button>
       <button role="tab" id="t-clean" data-tab="clean" aria-controls="window">Honest one</button>
     </div>
-    <div class="stage">
-      <div class="window" id="window" role="tabpanel">
-        <div class="top"><div><h3 id="d-title"></h3><p id="d-sub"></p></div><button type="button" class="btn orange" id="live">Run it live <svg class="i" aria-hidden="true"><use href="#i-arrow-right"/></svg></button></div>
-        <div class="left"><h4>What it went for</h4><ul id="d-baits"></ul></div>
-        <div class="right"><h4 id="d-file"></h4><pre id="d-code"></pre><div class="call" id="d-call"><strong></strong><span></span></div></div>
-      </div>
-    </div>
+    <button type="button" class="btn orange" id="live">Run it live <svg class="i" aria-hidden="true"><use href="#i-arrow-right"/></svg></button></div>
+    <div class="stage" id="window" role="tabpanel"><picture><source id="shot-m" media="(max-width: 640px)"><img id="shot" width="1280" height="800" alt=""></picture></div>
   </section>
 
   <section class="close">
@@ -91,15 +87,18 @@
   <section id="report" class="report" hidden>
     <div id="findings"></div>
     <aside><div id="todo"></div><div id="gaps"></div>
-      <p class="pair"><button type="button" class="btn" id="copy">Copy report link</button><a class="btn line" href="/">Check another</a></p></aside>
+      <p class="pair"><button type="button" class="btn" id="copy">Copy report link</button><a class="btn line" href="/">Check another</a></p>
+      <button type="button" class="upload" id="delete" hidden>Delete this report</button></aside>
   </section>
 </div>
 </main>
 <footer>
   <div><a class="mark" href="/"><img src="/icon.svg" alt="" width="36" height="36">Scudo</a>
   <p>It can miss things, so it never says “safe”. Node.js projects only for now. Anyone with a report’s link can read it.</p></div>
+  <nav aria-label="Legal"><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/cookies">Cookies</a></nav>
   <svg class="art word" data-art="word" aria-hidden="true"></svg>
 </footer>
+<div id="notice" class="notice" role="region" aria-label="Cookies" hidden><p>No tracking here, and no cookies of ours. <a href="/cookies">What we store</a></p><button type="button" class="btn pink" id="notice-ok">OK</button></div>
 <div id="drop" hidden><p>Drop it here</p></div>
 <noscript><p class="error">Scudo needs JavaScript to show a check as it runs.</p></noscript>
 <script src="/art.js" defer></script>

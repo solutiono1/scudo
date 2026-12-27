@@ -65,5 +65,6 @@ Scope change, decided Dec 27: the main product is now checking take-home project
 - [ ] Make the link public for judging
 - [x] Web page (Dec 27): paste a repo link or upload a zip, watch it run, read the report
 - [x] New look for the page, from the design system in `web/scudo-DESIGN.md` (Dec 27)
+- [x] Terms, privacy, consent, report deletion and a claims audit: [checklist](docs/legal-checklist.md) (Dec 27)
 - [ ] Safe workspace: do the assignment inside the locked Sprite
 - [ ] Demo and submission

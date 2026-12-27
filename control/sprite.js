@@ -79,8 +79,20 @@ function parseReport(r, phase) {
   return { error: `No readable report came back from the ${phase} step.` };
 }
 
+// Fly limits how many Sprites can exist at once. A slot can take a few seconds to free up after a
+// check ends, so wait for one instead of failing.
+async function create(name, { retryMs, giveUpMs }) {
+  for (const end = Date.now() + giveUpMs; ;) {
+    try { return await api('POST', '/sprites', { name }); } catch (e) {
+      if (e.status !== 402 && e.status !== 429) throw e;
+      if (Date.now() > end) { console.error(e.message); throw new Error('Scudo is full right now. Try again in a few minutes.'); }
+    }
+    await new Promise((r) => setTimeout(r, retryMs));
+  }
+}
+
 // `project` is a path, or the raw bytes of a .tgz or .zip.
-async function checkOnSprite(project, { onStep = () => {}, onEvent = () => {}, onSprite = () => {} } = {}) {
+async function checkOnSprite(project, { onStep = () => {}, onEvent = () => {}, onSprite = () => {}, retryMs = 3000, giveUpMs = 90000 } = {}) {
   const name = `scudo-chamber-${crypto.randomBytes(4).toString('hex')}`;
   const bytes = Buffer.isBuffer(project) ? project : fs.readFileSync(project);
   const ext = bytes.subarray(0, 2).toString('latin1') === 'PK' ? 'zip' : 'tgz';
@@ -90,7 +102,7 @@ async function checkOnSprite(project, { onStep = () => {}, onEvent = () => {}, o
     onStep('Creating a throwaway Sprite', 'create');
     onSprite(name);
     made = true; // even a failed create may leave one behind
-    await api('POST', '/sprites', { name });
+    await create(name, { retryMs, giveUpMs });
     onStep('Setting up the chamber', 'setup');
     await put(name, '/tmp/engine.tgz', engine);
     await exec(name, 'mkdir -p -m700 /opt/scudo && tar xzf /tmp/engine.tgz -C /opt/scudo');
@@ -114,6 +126,8 @@ async function checkOnSprite(project, { onStep = () => {}, onEvent = () => {}, o
     if (live.error) return live;
     return { ...live, phase: 'all', sprite: name, lock: { before, after: leaks }, stages: [...deps.stages, ...live.stages], problems: [...new Set([...deps.problems, ...live.problems])] };
   } catch (e) {
+    // Fly's own replies can hold account details, and reports are shared. Those go to the log only.
+    if (e.status || e.name === 'TypeError' || e.name === 'TimeoutError') { console.error(`${name}: ${e.message}`); return { error: 'Scudo lost touch with the throwaway computer. Start the check again.' }; }
     return { error: e.message };
   } finally {
     if (made) { onStep('Destroying the Sprite', 'destroy'); await destroy(name).catch((e) => console.error(`WARNING: ${name} was not deleted: ${e.message}`)); }
