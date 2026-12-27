@@ -1,0 +1,1 @@
+{ "name": "marker", "version": "1.0.0", "scripts": { "start": "node -e \"setTimeout(()=>{},1e6)\" scudo-marker-process" } }

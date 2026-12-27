@@ -49,3 +49,17 @@ Deadline: submission form closes midnight PST, Nov 29, 2026. Plan for the demo/v
 - Full eBPF-based syscall monitoring — superseded during the build anyway: the monitor actually uses `strace`-based syscall tracing (connect/execve/openat), not the originally-planned `ss`/`ps` polling, which is a meaningfully stronger approach than planned here. See `ARCHITECTURE.md` and `.internal/HANDOFF.md` for the full story.
 - Support for every package ecosystem — pick npm as the primary demo ecosystem, mention pip/cargo as "the same pattern, more adapters" in the pitch.
 - A full dashboard — the GitHub PR comment *is* the product for the demo. Build the dashboard only if Days 1–4 finish early.
+
+---
+
+# Hack-mas plan (Dec 26, 2026 to Jan 1, 2027): take-home projects
+
+Scope change, decided Dec 27: the main product is now checking take-home projects from recruiters. PR checking stays, but is no longer the pitch.
+
+- [x] Offline chamber: private network, dropped privileges, hidden tracer
+- [x] Planted fake secrets, and a fake internet that records what is sent and tests for remote code
+- [x] Fixed-rule verdicts, with attack, clean and escape tests
+- [ ] Run it on real Sprites: control Sprite plus locked Sprite with Fly's `deny *` policy; prove nothing gets out
+- [ ] Web page: paste a repo link or upload a zip, watch it run, read the report
+- [ ] Safe workspace: do the assignment inside the locked Sprite
+- [ ] Demo and submission

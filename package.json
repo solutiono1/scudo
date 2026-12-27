@@ -1,0 +1,9 @@
+{
+  "name": "scudo",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Run a stranger's take-home project without risking your computer.",
+  "license": "MIT",
+  "engines": { "node": ">=20" },
+  "scripts": { "check": "node control/check.js", "test": "node --test" }
+}

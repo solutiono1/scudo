@@ -19,7 +19,26 @@ We'd rather state these plainly than have anyone rely on this for more than it c
 
 ## Isolation model
 
-Each check runs in a disposable Fly.io Sprite — a hardware-isolated Linux VM — that is destroyed after the check completes, regardless of outcome. Provider credentials (GitHub, TypeSafeAI, Pinecone, Ollama) are held by Fly's Sprites connector gateway and are never written to the Sprite's disk, so code running inside the Sprite being evaluated cannot read them even if it tries.
+Each check runs in a disposable Fly.io Sprite — a hardware-isolated Linux VM — that is destroyed after the check completes, regardless of outcome. Provider credentials are held by Fly's Sprites connector gateway and are never written to the Sprite's disk.
+
+**Known gap in the PR checker (`coordinator/`):** the gateway trusts a whole Sprite, not one process, and worker Sprites are allowed to use the GitHub connector. Untrusted code on a worker cannot read the token, but it could *use* the connector. It also has open internet access. The chamber below is designed to remove both problems; the PR checker has not been moved onto it yet.
+
+## The chamber (`chamber/`, `control/`)
+
+What it does, checked by `node --test`:
+
+- Project code runs in its own network with no route out. A fake internet answers it and records what was sent.
+- Project code runs as an unprivileged user and cannot see the tracer, the logs or processes outside.
+- The verdict comes from fixed rules in `control/rules.js`. A missing or broken report is never treated as good news.
+
+What it does not do:
+
+- It has been tested on an ordinary Linux machine, **not yet on a Sprite**. The outer lock (Fly's `deny *` network policy) is not wired up yet.
+- While packages download, the machine is online. Install scripts are off and no bait is present, but npm itself is parsing untrusted input.
+- It shares a kernel with the machine it runs on. A kernel exploit would get out, which is why it belongs in a throwaway Sprite.
+- It can miss code that waits longer than the check, detects virtual machines, or only attacks Windows or macOS.
+- If code reads a secret, encrypts it and sends it, the read is caught but the sending may not be recognised.
+- Only Node.js projects are run. Packages that need to download prebuilt files (such as `bcrypt`) fail offline and are reported as "could not fully check".
 
 ## Reporting a vulnerability
 
