@@ -17,3 +17,6 @@ npm-debug.log*
 .DS_Store
 .vscode/
 !fixtures/open-folder/.vscode/
+
+# Saved reports
+data/

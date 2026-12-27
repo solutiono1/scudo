@@ -31,6 +31,8 @@ What it does, checked by `node --test`:
 - Project code runs as an unprivileged user and cannot see the tracer, the logs or processes outside.
 - On Sprites (`control/sprite.js`), Fly's `deny *` network policy is a second lock, enforced outside the machine. Before the project runs, `chamber/leaktest.js` tries 8 ways to get an answer from the real internet. It must succeed on the open network first and fail completely once locked, or the project is not run. Checked by hand on Sprites 2 on Dec 27, 2026: 8 open before, 0 after, in all five sample projects.
 - Each check gets its own Sprite, with no connectors granted to it, and the Sprite is destroyed afterwards.
+- The web server passes projects along as bytes. It never unpacks, runs or saves them. Reports are saved, and anyone with a report's link can read it.
+- There are no accounts. The only brakes on use are a queue and a daily limit, both shared by everyone.
 - The verdict comes from fixed rules in `control/rules.js`. A missing or broken report is never treated as good news.
 
 What it does not do:

@@ -41,7 +41,7 @@ CAUGHT: do not run this on your computer.
 
 It opens the folder the way VS Code would, runs install scripts, starts the app, visits its pages and runs its tests. A fake internet answers every call with harmless bait code, so a project that runs whatever a server sends back is caught too. It never says "safe", only "nothing seen so far".
 
-**Status:** in progress for Fly.io Hack-mas (Dec 26, 2026 to Jan 1, 2027). A check takes about a minute on a Sprite. Running it locally needs Linux, Node 20+, `strace`, `iproute2` and `openssl`. There is no web page yet. Limits are in [SECURITY.md](SECURITY.md).
+**Status:** in progress for Fly.io Hack-mas (Dec 26, 2026 to Jan 1, 2027). A check takes about a minute on a Sprite. Running it locally needs Linux, Node 20+, `strace`, `iproute2` and `openssl`. The web page (`SPRITES_TOKEN=... node control/server.js`, then open port 8080) takes a link to a public GitHub, GitLab or Bitbucket repo, or a .zip or .tgz upload, and shows the check as it runs. It is not hosted anywhere yet. Limits are in [SECURITY.md](SECURITY.md).
 
 Everything below describes the earlier PR checker, built in November 2026.
 

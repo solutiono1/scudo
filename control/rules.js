@@ -10,7 +10,7 @@ const STAGE = { download: 'while packages were downloading', 'open-folder': 'as 
 function judge(report) {
   if (!report || report.error || !Array.isArray(report.stages)) return { verdict: 'could_not_check', findings: [], problems: [report && report.error || 'No report came back from the chamber.'] };
   const findings = []; const seen = new Set();
-  const short = (x) => (x.length > 120 ? `${x.slice(0, 120)}...` : x).replace(/\s+/g, ' ');
+  const short = (y) => { const x = y.replace(/(by: )\/\S*\//, '$1'); return (x.length > 120 ? `${x.slice(0, 120)}...` : x).replace(/\s+/g, ' '); };
   const add = (level, rule, title, detail0, stage) => { const detail = short(detail0); const k = `${rule}|${title}|${stage}`; if (!seen.has(k)) { seen.add(k); findings.push({ level, rule, title, detail, stage, when: STAGE[stage] }); } };
   const label = Object.fromEntries((report.baits || []).map((b) => [b.id, b.label]));
   const list = (ids) => ids.map((i) => label[i] || i).join(', ');

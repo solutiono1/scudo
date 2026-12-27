@@ -61,6 +61,6 @@ Scope change, decided Dec 27: the main product is now checking take-home project
 - [x] Fixed-rule verdicts, with attack, clean and escape tests
 - [x] Run it on real Sprites with Fly's `deny *` policy, and prove nothing gets out (Dec 27)
 - [ ] Move the controller onto its own Sprite and use at least one connector (required by the rules)
-- [ ] Web page: paste a repo link or upload a zip, watch it run, read the report
+- [x] Web page (Dec 27): paste a repo link or upload a zip, watch it run, read the report
 - [ ] Safe workspace: do the assignment inside the locked Sprite
 - [ ] Demo and submission

@@ -142,6 +142,7 @@ class Chamber {
 
   async stage(name, dir, cmd, { timeout = 120, settle = 3, offline = true, server = false, routes = [], label } = {}) {
     const n = this.stages.length;
+    this.onEvent({ event: 'running', name, label: label || cmd.join(' ') });
     const trace = path.join(this.logs, `${n}.strace`);
     const cwd = path.posix.join(HOME, 'projects', dir);
     const inner = ['strace', '-f', '-qq', '-y', '-s', '400', '--seccomp-bpf', '-e', 'trace=execve,execveat,connect,open,openat,openat2,clone,clone3,fork,vfork', '-o', trace,
@@ -175,6 +176,7 @@ class Chamber {
       connects: t.connects.map((c) => ({ ...c, host: names.get(c.ip) || c.ip })), writes: t.writes.slice(0, 100),
       network: events.map(({ t: _, ...e }) => e), output: output.slice(-1500),
     });
+    this.onEvent({ event: 'stage', stage: this.stages.at(-1) });
   }
 
   stop() {
@@ -183,11 +185,12 @@ class Chamber {
   }
 }
 
-async function run(src, { root, phase = 'all', startSeconds = 20 } = {}) {
+async function run(src, { root, phase = 'all', startSeconds = 20, onEvent = () => {} } = {}) {
   if (process.getuid() !== 0) throw new Error('the chamber must be built by root so that it can give root up');
   const temporary = !root;
   root = root || fs.mkdtempSync(path.join(os.tmpdir(), 'scudo-'));
   const c = new Chamber(root);
+  c.onEvent = onEvent;
   const clean = () => { if (temporary) try { fs.rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); } catch {} };
   const abort = () => { c.stop(); clean(); process.exit(130); }; // never leave untrusted code running unwatched
   for (const s of ['SIGINT', 'SIGTERM']) process.once(s, abort);
@@ -200,6 +203,8 @@ async function run(src, { root, phase = 'all', startSeconds = 20 } = {}) {
     const project = inspect(path.join(c.work, top));
     const at = (d) => path.posix.join(top, d);
     const problems = [];
+    const baits = c.baits.map(({ id, label, tripwire }) => ({ id, label, tripwire }));
+    onEvent({ event: 'project', project: { packages: project.packages.map((p) => p.dir), openTasks: project.openTasks }, baits });
 
     if (phase !== 'offline') {
       // Online, but nothing from the project may run: install scripts are off, the home is empty,
@@ -223,7 +228,7 @@ async function run(src, { root, phase = 'all', startSeconds = 20 } = {}) {
       for (const p of project.packages) {
         const s = p.json.scripts || {};
         const k = ['start', 'dev', 'serve'].find((x) => s[x]);
-        const main = p.json.main && fs.existsSync(path.join(c.work, top, p.dir, p.json.main)) ? p.json.main : null;
+        const main = [p.json.main, 'index.js'].find((m) => typeof m === 'string' && fs.existsSync(path.join(c.work, top, p.dir, m)));
         if (k) await c.stage('start', at(p.dir), ['npm', 'run', k], { timeout: startSeconds, server: true, routes: project.routes, label: `npm run ${k}: ${s[k]}` });
         else if (main) await c.stage('start', at(p.dir), ['node', main], { timeout: startSeconds, server: true, routes: project.routes, label: `node ${main}` });
         if (s.test && !/no test specified/.test(s.test)) await c.stage('test', at(p.dir), ['npm', 'run', 'test'], { timeout: 60, label: `npm test: ${s.test}` });
@@ -232,7 +237,7 @@ async function run(src, { root, phase = 'all', startSeconds = 20 } = {}) {
     if (!project.packages.length) problems.push('No package.json was found. Only Node.js projects are supported so far.');
     if (project.skipped.length) problems.push(`Only the first 4 packages were run. Not run: ${project.skipped.join(', ')}.`);
     for (const f of project.unreadable) problems.push(`${f} could not be read.`);
-    return { version: 1, phase, project: { packages: project.packages.map((p) => p.dir), openTasks: project.openTasks }, baits: c.baits.map(({ id, label, tripwire }) => ({ id, label, tripwire })),
+    return { version: 1, phase, project: { packages: project.packages.map((p) => p.dir), openTasks: project.openTasks }, baits,
       baitsTouched: phase === 'deps' ? [] : touched(c.home, c.baits), stages: c.stages, problems };
   } finally {
     c.stop();
@@ -246,5 +251,7 @@ if (require.main === module) {
   const a = process.argv.slice(2);
   const opt = (n) => { const i = a.indexOf(n); return i < 0 ? undefined : a.splice(i, 2)[1]; };
   const o = { root: opt('--root'), phase: opt('--phase') };
+  // Live progress goes to stderr. The project's own output never does: it is only kept inside the report.
+  if (a.includes('--events')) o.onEvent = (e) => process.stderr.write(`@scudo ${JSON.stringify(e)}\n`);
   run(a[0], o).then((r) => process.stdout.write(`${JSON.stringify(r)}\n`)).catch((e) => { process.stdout.write(`${JSON.stringify({ version: 1, error: e.message })}\n`); process.exitCode = 1; });
 }
