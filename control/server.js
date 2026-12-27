@@ -6,7 +6,7 @@ const fs = require('fs');
 const http = require('http');
 const path = require('path');
 const crypto = require('crypto');
-const { execFileSync } = require('child_process');
+const { execFile, execFileSync } = require('child_process');
 const { parseRepo, fetchRepo, readLimited, isArchive } = require('./repo');
 const { view } = require('./view');
 
@@ -20,7 +20,7 @@ const HEADERS = {
 };
 const ID = /^[\w-]{22}$/;
 
-function createApp({ check, destroy = async () => {}, fetchRepo: getRepo = fetchRepo, dataDir, atOnce = 2, perDay = 100, maxQueue = 8 }) {
+function createApp({ check, destroy = async () => {}, fetchRepo: getRepo = fetchRepo, dataDir, atOnce = 2, perDay = 100, maxQueue = 8, onBusy = () => {} }) {
   fs.mkdirSync(dataDir, { recursive: true, mode: 0o700 });
   const file = (id) => path.join(dataDir, `${id}.json`);
   const live = new Map(); // checks waiting or running
@@ -40,8 +40,8 @@ function createApp({ check, destroy = async () => {}, fetchRepo: getRepo = fetch
   function next() {
     while (running < atOnce && queue.length) {
       const { c, get } = queue.shift();
-      running++;
-      work(c, get).catch((e) => finish(c, { error: e.friendly ? e.message : 'Something went wrong inside Scudo. Start the check again.' }, e)).finally(() => { running--; next(); });
+      running++; onBusy(true);
+      work(c, get).catch((e) => finish(c, { error: e.friendly ? e.message : 'Something went wrong inside Scudo. Start the check again.' }, e)).finally(() => { running--; next(); if (!running) onBusy(false); });
     }
   }
   function finish(c, report, e) {
@@ -121,6 +121,8 @@ module.exports = { createApp };
 if (require.main === module) {
   const { checkOnSprite, destroy } = require('./sprite');
   const port = Number(process.env.PORT) || 8080;
-  createApp({ check: checkOnSprite, destroy, dataDir: process.env.SCUDO_DATA || path.join(__dirname, '..', 'data'), atOnce: Number(process.env.SCUDO_AT_ONCE) || 2, perDay: Number(process.env.SCUDO_PER_DAY) || 100 })
+  // On a Sprite: stay awake while a check runs, even if nobody has the page open. No check takes 30 minutes.
+  const onBusy = !fs.existsSync('/.sprite/api.sock') ? undefined : (busy) => execFile('/.sprite/bin/sprite-env', ['keep-awake', ...(busy ? ['--for', '30m'] : ['--release'])], (e, _, err) => { if (e) console.error(`keep-awake: ${err || e.message}`); });
+  createApp({ check: checkOnSprite, destroy, onBusy, dataDir: process.env.SCUDO_DATA || path.join(__dirname, '..', 'data'), atOnce: Number(process.env.SCUDO_AT_ONCE) || 2, perDay: Number(process.env.SCUDO_PER_DAY) || 100 })
     .listen(port, () => console.log(`Scudo is on http://localhost:${port}`));
 }

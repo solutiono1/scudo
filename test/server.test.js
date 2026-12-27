@@ -36,13 +36,15 @@ test('a page served in place of an archive is refused', async () => {
   await assert.rejects(fetchRepo(parseRepo('github.com/a/b'), async () => new Response('<html>')), /could not be fetched/);
 });
 test('a check runs, is saved, and never shows internal names', async (t) => {
-  const { post, done, dataDir } = await app(t, { check: async (b, o) => { o.onSprite('scudo-chamber-x'); return ok; } });
+  const busy = [];
+  const { post, done, dataDir } = await app(t, { onBusy: (b) => busy.push(b), check: async (b, o) => { o.onSprite('scudo-chamber-x'); return ok; } });
   const { id } = await (await post({ sample: 'clean' })).json();
   const c = await done(id);
   assert.strictEqual(c.result.verdict, 'caught');
   assert.deepStrictEqual(c.result.baits, [{ label: 'SSH private key', state: 'sent' }]);
   assert.deepStrictEqual(c.result.attempts[0].sent, ['SSH private key']);
   assert.strictEqual(c.sprite, undefined);
+  await new Promise((r) => setTimeout(r, 20)); assert.deepStrictEqual(busy, [true, false]);
   assert.ok(fs.existsSync(path.join(dataDir, `${id}.json`)));
 });
 test('no verdict is shown before the check has finished', async (t) => {
