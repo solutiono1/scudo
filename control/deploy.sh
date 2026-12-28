@@ -49,7 +49,7 @@ call POST "/sprites/$NAME/services/http/restart" >/dev/null || true
 json PUT "/sprites/$NAME" '{"labels":["scudo-host"]}' >/dev/null
 call GET /oauth/connections | python3 -I -c 'import json,sys; [print(c["id"]) for c in json.load(sys.stdin)["connections"] if c.get("provider") == "box"]' > "$TMP/box"
 while read -r id; do
-  json PUT "/oauth/connections/$id" '{"access_policy":{"allow_all":false,"name_prefix":null,"sprite_labels":["scudo-host"],"allowed_endpoints":["/2.0/folders","/2.0/folders/*","/2.0/files/*","/api/2.0/files/content"]}}' >/dev/null
+  json PUT "/oauth/connections/$id" '{"access_policy":{"allow_all":false,"sprite_labels":["scudo-host"],"allowed_endpoints":["/2.0/folders","/2.0/folders/*","/2.0/files/*","/upload/files/content"]}}' >/dev/null
   echo "Box connection $id is open to $NAME only"
 done < "$TMP/box"
 json PUT "/sprites/$NAME/automations/box" '{"when":{"type":"cron","expression":"*/30 * * * *","timezone":"Etc/UTC"},"action":{"type":"exec","argv":["/usr/bin/curl","-s","-m","1500","--retry","5","--retry-connrefused","-X","POST","http://localhost:8080/api/box"],"after":"sleep_if_woken","timeout":1560}}' >/dev/null

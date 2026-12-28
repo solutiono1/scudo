@@ -66,7 +66,7 @@ function createBox({ check, stateFile, get = fetch, maxBytes = 50 * 1048576 }) {
     const form = new FormData();
     form.append('attributes', JSON.stringify({ name, parent: { id: parent } })); // Box needs this part first
     form.append('file', new Blob([text], { type: 'text/plain' }), name);
-    try { await call(`${base}/api/2.0/files/content`, { method: 'POST', body: form }); } catch (e) { if (e.status !== 409) throw e; } // 409: it is already there
+    try { await call(`${base}/upload/files/content`, { method: 'POST', body: form }); } catch (e) { if (e.status !== 409) throw e; } // 409: it is already there
   }
 
   async function sync() {

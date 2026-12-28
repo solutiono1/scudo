@@ -24,7 +24,7 @@ function fakeBox({ connected = true } = {}) {
     if (p === '/2.0/folders') { b.folder = true; return j({ id: '9' }, 201); }
     if (p.startsWith('/2.0/folders/9/items')) return j({ total_count: b.files.length, entries: b.files });
     if (/^\/2\.0\/files\/\d+\/content$/.test(p)) return new Response(b.files.find((f) => p.includes(`/${f.id}/`)).bytes || zip);
-    if (p === '/api/2.0/files/content') { if (b.down) return j({}, 503); b.uploads.push({ ...JSON.parse(o.body.get('attributes')), text: await o.body.get('file').text() }); return j({}, 201); }
+    if (p === '/upload/files/content') { if (b.down) return j({}, 503); b.uploads.push({ ...JSON.parse(o.body.get('attributes')), text: await o.body.get('file').text() }); return j({}, 201); }
     assert.fail(url);
   };
   return b;
