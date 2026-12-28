@@ -28,6 +28,24 @@ It uses the Sprites **Box connector**, so no Box key is ever stored on Scudo's m
 
 To set it up: in the Fly.io dashboard, open **Connectors**, add **Box** and approve it. Leave its access closed, then run `control/deploy.sh`, which opens it to the main Sprite only.
 
+## Coding agents
+
+Coding agents clone and run projects too, so they can walk into the same trap. Scudo has an MCP server at `/mcp`, with two tools: `check_project` and `get_report`. Add it to Claude Code like this:
+
+```bash
+claude mcp add --transport http scudo https://YOUR-SCUDO/mcp
+```
+
+While your copy is private, add `--header "Authorization: Bearer ..."` with a Fly token that can open it. Then ask: "Check this take-home with Scudo before you set it up."
+
+This is advice to the agent, not a lock: an agent can ignore it. Reports for agents hold only Scudo's own words, because a hostile project could hide instructions in its file names and commands.
+
+## Browser button
+
+`extension/` adds a **Check with Scudo** button to public GitHub repos, in Chrome, Brave and Edge. It opens Scudo with the link filled in. It asks for no permissions, tracks nothing, and sends nothing until you click.
+
+It isn't in the Chrome store yet. To add it: open `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked** and pick the `extension` folder. If you run your own copy, change the address at the top of `button.js`.
+
 ## Privacy and terms
 
 No accounts, tracking or cookies. Projects are not kept. Reports delete themselves after 30 days, or at once when the person who started the check asks. See [terms](web/terms.html), [privacy](web/privacy.html), [cookies](web/cookies.html), and the [checklist](docs/legal-checklist.md) of how each promise is kept.

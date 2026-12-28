@@ -35,6 +35,7 @@ What it does, checked by `node --test`:
 - The hosted copy holds a Fly token that can only create and manage Sprites named `scudo-chamber-*`, cannot make more tokens, and expires. Untrusted projects never run on that Sprite. Someone who broke into the web server could still use that token to start chambers.
 - The Box connector is granted by label to the main Sprite only, and limited to file and folder calls. A name prefix would be unsafe, because `scudo` also matches the `scudo-chamber-*` Sprites. Before each run, Scudo asks the throwaway Sprite which connectors it can use, and refuses to go on unless the answer is none.
 - Box's own permission covers the whole account, not one folder. Scudo only reads and writes in its `Scudo` folder, but that is a rule in our code. Someone who broke into the web server could use the connector to reach other Box files. Use a separate Box account if that matters to you.
+- The MCP server (`/mcp`) gives coding agents fixed sentences, never text from the project, so a project cannot use its report to give an agent instructions. The agent can still ignore the result, and it is trusted to ask the user about age and terms.
 - There are no accounts. The only brakes on use are a queue and a daily limit, both shared by everyone.
 - The verdict comes from fixed rules in `control/rules.js`. A missing or broken report is never treated as good news.
 

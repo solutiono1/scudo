@@ -10,6 +10,7 @@ const { execFile, execFileSync } = require('child_process');
 const { parseRepo, fetchRepo, readLimited, isArchive } = require('./repo');
 const { view } = require('./view');
 const { createBox } = require('./box');
+const { createMcp } = require('./mcp');
 
 const WEB = path.join(__dirname, '..', 'web');
 const FIXTURES = path.join(__dirname, '..', 'fixtures');
@@ -89,6 +90,7 @@ function createApp({ check, destroy = async () => {}, fetchRepo: getRepo = fetch
     live.set(c.id, c); save(c); queue.push({ c, get }); next();
     return { id: c.id, deleteKey };
   }
+  const mcp = createMcp({ begin: (link) => { const repo = parseRepo(link); return start(repo.name, () => getRepo(repo)); }, find: (id) => ID.test(id) && load(id) });
   const shown = (c) => { const { sprite: _, del: __, ...o } = c; const i = queue.findIndex((q) => q.c === c); return i < 0 ? o : { ...o, ahead: i }; };
 
   async function handle(req, res) {
@@ -114,6 +116,15 @@ function createApp({ check, destroy = async () => {}, fetchRepo: getRepo = fetch
       if (body.agree !== true) return json(400, { error: AGREE });
       const repo = parseRepo(body.url);
       return begin(start(repo.name, () => getRepo(repo)));
+    }
+    if (p === '/mcp') {
+      const host = String(req.headers.host || ''); const origin = req.headers.origin;
+      if (!/^[\w.-]+(?::\d+)?$/.test(host) || (origin && new URL(origin).host !== host)) return json(403, { error: 'Not allowed.' }); // other websites may not use a visitor's access
+      if (req.method !== 'POST') { res.writeHead(405, { Allow: 'POST', ...HEADERS }); return res.end(); }
+      let m; try { m = JSON.parse(await readLimited(req, 10000)); } catch { return json(400, { jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } }); }
+      const r = await mcp(m, `${/^(?:localhost|127\.0\.0\.1)(?::|$)/.test(host) ? 'http' : 'https'}://${host}`);
+      if (!r) { res.writeHead(202, HEADERS); return res.end(); }
+      return json(r.error && r.error.code === -32600 ? 400 : 200, r);
     }
     if (req.method === 'POST' && p === '/api/box') { // called by the Sprite's schedule. Says only how many files were checked
       if (!box) return json(404, { error: 'Not found.' });

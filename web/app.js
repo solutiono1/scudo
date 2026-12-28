@@ -156,6 +156,8 @@ async function route() {
   $('attempts').replaceChildren(); $('error').hidden = true;
   for (const b of document.querySelectorAll('#home button')) b.disabled = false;
   if (!m) { document.title = 'Scudo: that coding test might be a trap'; if (location.hash === '#url') $('url').focus(); return; }
+  const key = location.hash.match(/^#delete=([\w-]{22})$/); // a check started by a coding agent hands over its delete key here
+  if (key) { store.set(`delete:${m[1]}`, key[1]); history.replaceState(null, '', location.pathname); }
   window.scrollTo(0, 0);
   $('subject').textContent = ''; $('headline').textContent = 'Opening the report'; $('meaning').textContent = ''; $('steps').hidden = true; $('now').hidden = true;
   cabinet(BAITS, [], '');
@@ -218,4 +220,7 @@ let path = location.pathname; // a jump within the page is not a new page
 addEventListener('popstate', () => { if (location.pathname !== path) route(); });
 for (const a of document.querySelectorAll('[data-art]')) art(a, a.dataset.art);
 scene(); demo(sample);
+// The browser button opens Scudo with a link filled in. Nothing starts until you press the button here.
+const sent = new URLSearchParams(location.search).get('repo');
+if (sent && location.pathname === '/') { $('url').value = sent.slice(0, 500); history.replaceState(null, '', '/'); $('agree').focus({ preventScroll: true }); }
 route();
