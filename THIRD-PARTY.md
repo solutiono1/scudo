@@ -11,7 +11,7 @@ Checked December 27, 2026, for the web page, server and chamber.
 | Simple Icons | GitHub, GitLab and Bitbucket logos | CC0. The logos are trademarks of their owners and only show where links can come from. They do not mean endorsement |
 | Node.js, strace, iproute2, OpenSSL | Tools on the server and in the chamber, not distributed here | Their own open source licenses |
 
-**Services that receive data:** Fly.io (hosting and Sprites), GitHub, GitLab or Bitbucket (when you paste a link), and the npm registry (package downloads). They are listed in the privacy policy.
+**Services that receive data:** Fly.io (hosting and Sprites), GitHub, GitLab or Bitbucket (when you paste a link), the npm registry (package downloads), and Box (only if you connect it to your own copy). They are listed in the privacy policy.
 
 ## Lucide license
 

@@ -61,7 +61,8 @@ Scope change, decided Dec 27: the main product is now checking take-home project
 - [x] Fixed-rule verdicts, with attack, clean and escape tests
 - [x] Run it on real Sprites with Fly's `deny *` policy, and prove nothing gets out (Dec 27)
 - [x] Move the controller onto its own Sprite, at a private link (Dec 27)
-- [ ] Use at least one connector (required by the rules)
+- [x] FAQ on the landing page (Dec 28)
+- [ ] Use at least one connector (required by the rules): Box folder watcher is built and tested against a stand-in, waiting for a real Box account to be connected
 - [ ] Make the link public for judging
 - [x] Web page (Dec 27): paste a repo link or upload a zip, watch it run, read the report
 - [x] New look for the page, from the design system in `web/scudo-DESIGN.md` (Dec 27)

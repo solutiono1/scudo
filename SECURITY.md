@@ -33,6 +33,8 @@ What it does, checked by `node --test`:
 - Each check gets its own Sprite, with no connectors granted to it, and the Sprite is destroyed afterwards.
 - The web server passes projects along as bytes. It never unpacks, runs or saves them. Reports are saved for 30 days, and anyone with a report's link can read it. Only the browser that started a check holds the key to delete its report.
 - The hosted copy holds a Fly token that can only create and manage Sprites named `scudo-chamber-*`, cannot make more tokens, and expires. Untrusted projects never run on that Sprite. Someone who broke into the web server could still use that token to start chambers.
+- The Box connector is granted by label to the main Sprite only, and limited to file and folder calls. A name prefix would be unsafe, because `scudo` also matches the `scudo-chamber-*` Sprites. Before each run, Scudo asks the throwaway Sprite which connectors it can use, and refuses to go on unless the answer is none.
+- Box's own permission covers the whole account, not one folder. Scudo only reads and writes in its `Scudo` folder, but that is a rule in our code. Someone who broke into the web server could use the connector to reach other Box files. Use a separate Box account if that matters to you.
 - There are no accounts. The only brakes on use are a queue and a daily limit, both shared by everyone.
 - The verdict comes from fixed rules in `control/rules.js`. A missing or broken report is never treated as good news.
 

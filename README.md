@@ -20,6 +20,14 @@ It opens the folder the way VS Code would, runs install scripts, starts the app,
 
 **Status:** in progress for Fly.io Hack-mas (Dec 26, 2026 to Jan 1, 2027). A check takes about a minute on a Sprite. Running it locally needs Linux, Node 20+, `strace`, `iproute2` and `openssl`. The web page (`SPRITES_TOKEN=... node control/server.js`, then open port 8080) takes a link to a public GitHub, GitLab or Bitbucket repo, or a .zip or .tgz upload, and shows the check as it runs. `SPRITES_TOKEN=... control/deploy.sh` puts it on its own Sprite, at a link only your Fly organization's admins can open. Limits are in [SECURITY.md](SECURITY.md).
 
+## Box
+
+Scudo can watch your [Box](https://www.box.com) account while you do something else. Drop a take-home .zip into the `Scudo` folder, and a report such as `take-home.zip - CAUGHT, do not run.txt` appears beside it. It looks every 30 minutes, and whenever you open Scudo.
+
+It uses the Sprites **Box connector**, so no Box key is ever stored on Scudo's machine. Access is tied to a label that only the main Sprite has. The throwaway Sprites that run strangers' code have no access, and Scudo checks that before every run.
+
+To set it up: in the Fly.io dashboard, open **Connectors**, add **Box** and approve it. Leave its access closed, then run `control/deploy.sh`, which opens it to the main Sprite only.
+
 ## Privacy and terms
 
 No accounts, tracking or cookies. Projects are not kept. Reports delete themselves after 30 days, or at once when the person who started the check asks. See [terms](web/terms.html), [privacy](web/privacy.html), [cookies](web/cookies.html), and the [checklist](docs/legal-checklist.md) of how each promise is kept.

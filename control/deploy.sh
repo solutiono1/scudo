@@ -44,6 +44,16 @@ run 'rm -rf /opt/scudo && mkdir -p /opt/scudo && tar xzf /tmp/app.tgz -C /opt/sc
 json PUT "/sprites/$NAME/services/http" '{"description":"Scudo web page","endpoint":{"port":8080,"protocol":"http"},"restart":"always","process":{"argv":["sudo","-n","/opt/scudo/control/start.sh"]}}' >/dev/null
 call POST "/sprites/$NAME/services/http/restart" >/dev/null || true
 
+# Connectors are granted by label, never by name: a "scudo" prefix would also match the
+# scudo-chamber-* Sprites that run strangers' code. Those cannot be given a label by the host's token.
+json PUT "/sprites/$NAME" '{"labels":["scudo-host"]}' >/dev/null
+call GET /oauth/connections | python3 -I -c 'import json,sys; [print(c["id"]) for c in json.load(sys.stdin)["connections"] if c.get("provider") == "box"]' > "$TMP/box"
+while read -r id; do
+  json PUT "/oauth/connections/$id" '{"access_policy":{"allow_all":false,"name_prefix":null,"sprite_labels":["scudo-host"],"allowed_endpoints":["/2.0/folders","/2.0/folders/*","/2.0/files/*","/api/2.0/files/content"]}}' >/dev/null
+  echo "Box connection $id is open to $NAME only"
+done < "$TMP/box"
+json PUT "/sprites/$NAME/automations/box" '{"when":{"type":"cron","expression":"*/30 * * * *","timezone":"Etc/UTC"},"action":{"type":"exec","argv":["/usr/bin/curl","-s","-m","1500","--retry","5","--retry-connrefused","-X","POST","http://localhost:8080/api/box"],"after":"sleep_if_woken","timeout":1560}}' >/dev/null
+
 for _ in $(seq 15); do
   if run 'curl -sf -m 3 localhost:8080/api/health' >/dev/null 2>&1; then
     call GET "/sprites/$NAME" | python3 -I -c 'import json,sys; d=json.load(sys.stdin); print("Running at", d.get("url"), "access:", json.dumps(d.get("url_settings")))'

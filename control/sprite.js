@@ -74,6 +74,14 @@ async function openWays(name) {
   return j.open;
 }
 
+// A connector lends an account, such as Box, to a Sprite. A Sprite that runs strangers' code must have none.
+async function noConnectors(name) {
+  const r = await exec(name, 'curl -s -m 10 http://sprite.internal/v1/gateway/list', 20000);
+  let j; try { j = JSON.parse(r.stdout); } catch {}
+  if (!j || !Array.isArray(j.connections)) throw new Error('Scudo could not confirm that the throwaway computer has no access to connected accounts, so the project was not run');
+  if (j.connections.length) throw new Error('A connector is open to throwaway computers, so the project was not run. Limit that connector to the scudo-host label');
+}
+
 function parseReport(r, phase) {
   try { const j = JSON.parse(r.stdout.trim().split('\n').pop()); if (j.version === 1) return j; } catch {}
   return { error: `No readable report came back from the ${phase} step.` };
@@ -106,6 +114,7 @@ async function checkOnSprite(project, { onStep = () => {}, onEvent = () => {}, o
     onStep('Setting up the chamber', 'setup');
     await put(name, '/tmp/engine.tgz', engine);
     await exec(name, 'mkdir -p -m700 /opt/scudo && tar xzf /tmp/engine.tgz -C /opt/scudo');
+    await noConnectors(name);
     const before = await openWays(name);
     if (!before.length) throw new Error('the lock test found no way out before locking, so its result would mean nothing');
     await setPolicy(name, SETUP_ONLY);

@@ -1,5 +1,11 @@
 # Integrations — SDKs, connectors, MCP
 
+## Box connector (current product, December 2026)
+
+`control/box.js` finds the connector through `http://sprite.internal/v1/gateway/list`, reads projects from the `Scudo` folder and files a report beside each one. No Box credential is on the Sprite. How access is limited is in [SECURITY.md](SECURITY.md).
+
+Everything below is about the earlier pull request checker from November 2026.
+
 ## Fly.io Sprites (the host)
 
 - Provisioning: CLI (`sprite create / exec / console`), REST API (`api.sprites.dev/v1`), or SDKs in JS, Go, Python, Elixir. Chaperone's coordinator uses the SDK directly (JS or Python) rather than shelling out to the CLI, so Sprite lifecycle is just function calls: `sprites.create()`, `sprites.checkpoint()`, `sprites.restore()`, `sprites.destroy()`.

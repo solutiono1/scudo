@@ -9,6 +9,7 @@ const crypto = require('crypto');
 const { execFile, execFileSync } = require('child_process');
 const { parseRepo, fetchRepo, readLimited, isArchive } = require('./repo');
 const { view } = require('./view');
+const { createBox } = require('./box');
 
 const WEB = path.join(__dirname, '..', 'web');
 const FIXTURES = path.join(__dirname, '..', 'fixtures');
@@ -23,11 +24,13 @@ const HEADERS = {
 };
 const ID = /^[\w-]{22}$/;
 
-function createApp({ check, destroy = async () => {}, fetchRepo: getRepo = fetchRepo, dataDir, atOnce = 2, perDay = 100, maxQueue = 8, onBusy = () => {} }) {
+function createApp({ check, destroy = async () => {}, fetchRepo: getRepo = fetchRepo, dataDir, atOnce = 2, perDay = 100, maxQueue = 8, onBusy = () => {}, boxGet }) {
   fs.mkdirSync(dataDir, { recursive: true, mode: 0o700 });
   const file = (id) => path.join(dataDir, `${id}.json`);
   const live = new Map(); // checks waiting or running
-  const queue = []; let running = 0; const starts = [];
+  const queue = []; let running = 0; const starts = []; const waiting = new Map();
+  // Only on a Sprite, or in tests. `check` gives the finished check, or null if there was no room for it.
+  const box = boxGet && createBox({ get: boxGet, stateFile: path.join(dataDir, 'box-state'), check: (name, get) => new Promise((ok) => { const r = start(name, get); if (r.error) ok(null); else waiting.set(r.id, ok); }) });
   const save = (c) => { fs.writeFileSync(`${file(c.id)}.tmp`, JSON.stringify(c), { mode: 0o600 }); fs.renameSync(`${file(c.id)}.tmp`, file(c.id)); };
   const read = (id) => { try { return JSON.parse(fs.readFileSync(file(id), 'utf8')); } catch { return null; } };
   const remove = (id) => fs.rmSync(file(id), { force: true });
@@ -54,6 +57,7 @@ function createApp({ check, destroy = async () => {}, fetchRepo: getRepo = fetch
     if (e && !e.friendly) console.error(c.id, e);
     c.result = view(report); c.status = 'done'; c.finished = Date.now(); c.step = null; c.now = null;
     try { save(c); live.delete(c.id); } catch (x) { console.error(`${c.id} was not saved: ${x.message}`); } // still readable until restart
+    const w = waiting.get(c.id); if (w) { waiting.delete(c.id); w(c); }
   }
   async function work(c, get) {
     c.status = 'running'; c.step = 'fetch'; save(c);
@@ -111,6 +115,10 @@ function createApp({ check, destroy = async () => {}, fetchRepo: getRepo = fetch
       const repo = parseRepo(body.url);
       return begin(start(repo.name, () => getRepo(repo)));
     }
+    if (req.method === 'POST' && p === '/api/box') { // called by the Sprite's schedule. Says only how many files were checked
+      if (!box) return json(404, { error: 'Not found.' });
+      try { return json(200, await box.sync()); } catch (e) { console.error(`Box: ${e.message}`); return json(502, { error: 'Box could not be reached.' }); }
+    }
     const d = req.method === 'DELETE' && p.match(/^\/api\/checks\/([^/]+)$/);
     if (d) {
       const c = ID.test(d[1]) && load(d[1]);
@@ -125,6 +133,7 @@ function createApp({ check, destroy = async () => {}, fetchRepo: getRepo = fetch
     if (m) { const c = ID.test(m[1]) && load(m[1]); return c ? json(200, shown(c)) : json(404, { error: 'There is no report at this link.' }); }
     if (p === '/api/health') return json(200, { ok: true });
     const f = PAGES.has(p) ? `${p.slice(1)}.html` : p === '/' || /^\/r\/[^/]+$/.test(p) ? 'index.html' : /^\/(?:fonts\/|shots\/)?[\w-]+\.(?:js|css|woff2|svg|webp)$/.test(p) ? p.slice(1) : null;
+    if (box && p === '/') box.soon(); // opening the page looks in Box too
     let data; try { data = f && fs.readFileSync(path.join(WEB, f)); } catch {}
     if (!data) return json(404, { error: 'Not found.' });
     res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)], 'Cache-Control': f.endsWith('.woff2') ? 'max-age=604800' : 'no-cache', ...HEADERS });
@@ -142,6 +151,6 @@ if (require.main === module) {
   const port = Number(process.env.PORT) || 8080;
   // On a Sprite: stay awake while a check runs, even if nobody has the page open. No check takes 30 minutes.
   const onBusy = !fs.existsSync('/.sprite/api.sock') ? undefined : (busy) => execFile('/.sprite/bin/sprite-env', ['keep-awake', ...(busy ? ['--for', '30m'] : ['--release'])], (e, _, err) => { if (e) console.error(`keep-awake: ${err || e.message}`); });
-  createApp({ check: checkOnSprite, destroy, onBusy, dataDir: process.env.SCUDO_DATA || path.join(__dirname, '..', 'data'), atOnce: Number(process.env.SCUDO_AT_ONCE) || 2, perDay: Number(process.env.SCUDO_PER_DAY) || 100 })
+  createApp({ check: checkOnSprite, destroy, onBusy, boxGet: onBusy && fetch, dataDir: process.env.SCUDO_DATA || path.join(__dirname, '..', 'data'), atOnce: Number(process.env.SCUDO_AT_ONCE) || 2, perDay: Number(process.env.SCUDO_PER_DAY) || 100 })
     .listen(port, () => console.log(`Scudo is on http://localhost:${port}`));
 }
