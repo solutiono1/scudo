@@ -65,7 +65,7 @@ Scope change, decided Dec 27: the main product is now checking take-home project
 - [x] MCP server for coding agents (scope added by the project owner, Dec 28)
 - [x] Browser button for GitHub (scope added by the project owner, Dec 28)
 - [x] Use at least one connector (required by the rules): Box folder watcher, tested on a real Box account with an attack sample (Dec 28)
-- [ ] Make the link public for judging
+- [x] Make the link public for judging (Dec 28)
 - [x] Web page (Dec 27): paste a repo link or upload a zip, watch it run, read the report
 - [x] New look for the page, from the design system in `web/scudo-DESIGN.md` (Dec 27)
 - [x] Terms, privacy, consent, report deletion and a claims audit: [checklist](docs/legal-checklist.md) (Dec 27)

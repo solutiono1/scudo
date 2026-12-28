@@ -2,6 +2,8 @@
 
 **That coding test might be a trap.** Scudo runs it on a throwaway computer first, and shows you what it tried to steal.
 
+**[Try it live](https://scudo-canmh.sprites.app)**: paste a repo link, or press **Run it live** to watch a sample attack get caught.
+
 Fake recruiters send developers "take-home projects" that steal keys, passwords and wallets. Scudo runs the project with **no internet and only fake secrets**, then tells you what it tried to do.
 
 ```bash
@@ -18,7 +20,7 @@ CAUGHT: do not run this on your computer.
 
 It opens the folder the way VS Code would, runs install scripts, starts the app, visits its pages and runs its tests. A fake internet answers every call with harmless bait code, so a project that runs whatever a server sends back is caught too. It never says "safe", only "nothing seen so far".
 
-**Status:** in progress for Fly.io Hack-mas (Dec 26, 2026 to Jan 1, 2027). A check takes about a minute on a Sprite. Running it locally needs Linux, Node 20+, `strace`, `iproute2` and `openssl`. The web page (`SPRITES_TOKEN=... node control/server.js`, then open port 8080) takes a link to a public GitHub, GitLab or Bitbucket repo, or a .zip or .tgz upload, and shows the check as it runs. `SPRITES_TOKEN=... control/deploy.sh` puts it on its own Sprite, at a link only your Fly organization's admins can open. Limits are in [SECURITY.md](SECURITY.md).
+**Status:** in progress for Fly.io Hack-mas (Dec 26, 2026 to Jan 1, 2027). A check takes about a minute on a Sprite. Running it locally needs Linux, Node 20+, `strace`, `iproute2` and `openssl`. The web page (`SPRITES_TOKEN=... node control/server.js`, then open port 8080) takes a link to a public GitHub, GitLab or Bitbucket repo, or a .zip or .tgz upload, and shows the check as it runs. `SPRITES_TOKEN=... control/deploy.sh` puts it on its own Sprite, at a link only your Fly organization's admins can open until you make it public. Limits are in [SECURITY.md](SECURITY.md).
 
 ## Box
 
@@ -33,10 +35,10 @@ To set it up: in the Fly.io dashboard, open **Connectors**, add **Box** and appr
 Coding agents clone and run projects too, so they can walk into the same trap. Scudo has an MCP server at `/mcp`, with two tools: `check_project` and `get_report`. Add it to Claude Code like this:
 
 ```bash
-claude mcp add --transport http scudo https://YOUR-SCUDO/mcp
+claude mcp add --transport http scudo https://scudo-canmh.sprites.app/mcp
 ```
 
-While your copy is private, add `--header "Authorization: Bearer ..."` with a Fly token that can open it. Then ask: "Check this take-home with Scudo before you set it up."
+If you run your own private copy, use its address and add `--header "Authorization: Bearer ..."` with a Fly token that can open it. Then ask: "Check this take-home with Scudo before you set it up."
 
 This is advice to the agent, not a lock: an agent can ignore it. Reports for agents hold only Scudo's own words, because a hostile project could hide instructions in its file names and commands.
 
