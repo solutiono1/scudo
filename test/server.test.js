@@ -116,3 +116,9 @@ test('the policy pages exist, and nothing on the site loads from elsewhere or se
     for (const l of ['/terms', '/privacy', '/cookies']) assert.ok(html.includes(`href="${l}"`), `${p} links ${l}`);
   }
 });
+test('the button people download is the one in this repo', async (t) => {
+  const { base } = await app(t); const { execFileSync } = require('child_process'); const root = path.join(__dirname, '..');
+  const r = await fetch(`${base}/scudo-button.zip`); assert.strictEqual(r.headers.get('content-type'), 'application/zip');
+  const zip = path.join(root, 'web', 'scudo-button.zip'); assert.ok(Buffer.from(await r.arrayBuffer()).equals(fs.readFileSync(zip)));
+  for (const f of fs.readdirSync(path.join(root, 'extension'))) assert.ok(execFileSync('unzip', ['-p', zip, `extension/${f}`]).equals(fs.readFileSync(path.join(root, 'extension', f))), `${f} changed. Run: zip -qrX web/scudo-button.zip extension`);
+});

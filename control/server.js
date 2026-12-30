@@ -15,7 +15,7 @@ const { createMcp } = require('./mcp');
 const WEB = path.join(__dirname, '..', 'web');
 const FIXTURES = path.join(__dirname, '..', 'fixtures');
 const SAMPLES = { 'install-thief': 'Sample: steals an SSH key', 'open-folder': 'Sample: steals a crypto wallet', clean: 'Sample: an ordinary project' };
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.webp': 'image/webp' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.zip': 'application/zip' };
 const PAGES = new Set(['/terms', '/privacy', '/cookies']);
 const KEEP_MS = 30 * 864e5; // reports delete themselves after 30 days. The privacy page promises this
 const AGREE = 'Tick the box first: you need to be 16 or older and agree to the terms.';
@@ -143,7 +143,7 @@ function createApp({ check, destroy = async () => {}, fetchRepo: getRepo = fetch
     const m = p.match(/^\/api\/checks\/([^/]+)$/);
     if (m) { const c = ID.test(m[1]) && load(m[1]); return c ? json(200, shown(c)) : json(404, { error: 'There is no report at this link.' }); }
     if (p === '/api/health') return json(200, { ok: true });
-    const f = PAGES.has(p) ? `${p.slice(1)}.html` : p === '/' || /^\/r\/[^/]+$/.test(p) ? 'index.html' : /^\/(?:fonts\/|shots\/)?[\w-]+\.(?:js|css|woff2|svg|webp)$/.test(p) ? p.slice(1) : null;
+    const f = PAGES.has(p) ? `${p.slice(1)}.html` : p === '/' || /^\/r\/[^/]+$/.test(p) ? 'index.html' : /^\/(?:fonts\/|shots\/)?[\w-]+\.(?:js|css|woff2|svg|webp|zip)$/.test(p) ? p.slice(1) : null;
     if (box && p === '/') box.soon(); // opening the page looks in Box too
     let data; try { data = f && fs.readFileSync(path.join(WEB, f)); } catch {}
     if (!data) return json(404, { error: 'Not found.' });

@@ -46,7 +46,7 @@ This is advice to the agent, not a lock: an agent can ignore it. Reports for age
 
 `extension/` adds a **Check with Scudo** button to public GitHub repos, in Chrome, Brave and Edge. It opens Scudo with the link filled in. It asks for no permissions, tracks nothing, and sends nothing until you click.
 
-It isn't in the Chrome store yet. To add it: open `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked** and pick the `extension` folder. If you run your own copy, change the address at the top of `button.js`.
+It isn't in the Chrome store yet. To add it: [download it](https://scudo-canmh.sprites.app/scudo-button.zip) and unzip it, open `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked** and pick the `extension` folder. If you run your own copy, change the address at the top of `button.js`.
 
 ## Privacy and terms
 

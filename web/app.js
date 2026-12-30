@@ -197,6 +197,10 @@ $('copy').addEventListener('click', async () => {
   let t = 'Report link copied'; try { await navigator.clipboard.writeText(location.href); } catch { t = 'Copy it from the address bar'; }
   $('copy').textContent = t; setTimeout(() => { $('copy').textContent = 'Copy report link'; }, 2500);
 });
+$('mcp-copy').addEventListener('click', async () => {
+  let t = 'Copied'; try { await navigator.clipboard.writeText($('mcp').textContent); } catch { t = 'Select it'; getSelection().selectAllChildren($('mcp')); }
+  $('mcp-copy').textContent = t; setTimeout(() => { $('mcp-copy').textContent = 'Copy'; }, 2500);
+});
 let sure = 0; // deleting takes two clicks
 $('delete').addEventListener('click', async () => {
   const id = location.pathname.slice(3);

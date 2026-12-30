@@ -15,6 +15,7 @@
 <header class="nav">
   <a class="mark" href="/"><img src="/icon.svg" alt="" width="36" height="36">Scudo</a>
   <a class="navlink" href="/#how">How it works</a>
+  <a class="navlink" href="/#tools">Dev tools</a>
   <a class="navlink" href="https://github.com/solutiono1/scudo">Code</a>
   <a class="btn pink" href="/#url" data-check>Check a project <svg class="i" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
 </header>
@@ -57,6 +58,31 @@
     <div class="stage" id="window" role="tabpanel"><picture><source id="shot-m" media="(max-width: 640px)"><img id="shot" width="1280" height="800" alt=""></picture></div>
   </section>
 
+  <section class="tools" id="tools">
+    <h2>Use it where you work</h2>
+    <div class="kit">
+      <article class="agent">
+        <h3>Your coding agent</h3>
+        <p>Claude Code, Cursor and others can ask Scudo before they run a stranger’s code.</p>
+        <div class="cmd"><code id="mcp">claude mcp add --transport http scudo https://scudo-canmh.sprites.app/mcp</code><button type="button" class="btn pink" id="mcp-copy">Copy</button></div>
+        <dl><dt>You</dt><dd>Check this take-home with Scudo before you set it up.</dd><dt>Scudo</dt><dd class="hit">CAUGHT. Do not clone, open, install or run this project.</dd></dl>
+        <p class="small">Using Cursor or another agent? Add this as an MCP server: <code>https://scudo-canmh.sprites.app/mcp</code></p>
+      </article>
+      <article class="ext">
+        <h3>A button on GitHub</h3>
+        <p>Open any public repo in Scudo with one click. For Chrome, Brave and Edge.</p>
+        <span class="fake" aria-hidden="true"><img src="/icon.svg" alt="" width="30" height="30">Check with Scudo</span>
+        <a class="btn" href="/scudo-button.zip" download>Get the button <svg class="i" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+        <p class="small">Unzip it. Open your browser’s extensions page, turn on Developer mode, choose Load unpacked, and pick the folder.</p>
+      </article>
+      <article class="box">
+        <h3>Your Box folder</h3>
+        <p>Drop in a .zip and the report appears beside it. Needs your own copy of Scudo.</p>
+        <a class="btn line" href="https://github.com/solutiono1/scudo#box">Set it up <svg class="i" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+      </article>
+    </div>
+  </section>
+
   <section class="faq" id="faq">
     <h2>Fair questions</h2>
     <div>
@@ -69,7 +95,7 @@
       <details name="faq"><summary>What happens to my project?<svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></summary><p>It isn’t kept. Only the report is saved, for up to 30 days, and you can delete it sooner.</p></details>
       <details name="faq"><summary>Who can see my report?<svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></summary><p>Anyone with its link. The link can’t be guessed, so share it only with people you trust.</p></details>
       <details name="faq"><summary>I already ran the project. What now?<svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></summary><p>Disconnect that computer. From another device, change your passwords, replace your keys and move any crypto to a new wallet.</p></details>
-      <details name="faq"><summary>Can my coding agent use it?<svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></summary><p>Yes. Add Scudo to Claude Code, Cursor or another agent that supports MCP, and it can check a project before running it. <a href="https://github.com/solutiono1/scudo#coding-agents">How to add it</a></p></details>
+      <details name="faq"><summary>Can my coding agent use it?<svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></summary><p>Yes. Add Scudo to Claude Code, Cursor or another agent that supports MCP, and it can check a project before running it. <a href="#tools">How to add it</a></p></details>
       <details name="faq"><summary>Can it watch my Box folder?<svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></summary><p>Yes, if you run your own copy. Connect Box, drop a .zip in the Scudo folder, and a report appears beside it.</p></details>
     </div>
   </section>
