@@ -174,7 +174,7 @@ class Chamber {
       name, label: label || cmd.join(' '), dir, offline, seconds: Math.round((ended - started) / 100) / 10, exit: code, timedOut, listened: ports.trim().split('\n').filter(Boolean).map(Number),
       traced: t.execs.length > 0, processes: [...new Set(t.execs.map((e) => e.cmd))].slice(0, 200), baitReads: t.reads,
       connects: t.connects.map((c) => ({ ...c, host: names.get(c.ip) || c.ip })), writes: t.writes.slice(0, 100),
-      network: events.map(({ t: _, ...e }) => e), output: output.slice(-1500),
+      network: events.map(({ t: _, ...e }) => e), output,
     });
     this.onEvent({ event: 'stage', stage: this.stages.at(-1) });
   }

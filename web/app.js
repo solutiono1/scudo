@@ -58,7 +58,7 @@ const STEPS = [['fetch', 'Fetch the project'], ['create', 'Start a throwaway com
 const VERDICT = {
   caught: ['Caught. Don\u2019t run this.', ''],
   suspicious: ['Suspicious. Don\u2019t run this yet.', 'It did things a coding test has no need to do.'],
-  could_not_check: ['Couldn\u2019t fully check it', 'Part of it never ran. Treat it as unsafe.'],
+  could_not_check: ['Couldn\u2019t fully check it', 'Part of it never ran, so we can\u2019t say what it would do.'],
   nothing_seen: ['Nothing seen so far', 'That is not proof it is safe. Malware can wait or hide.'],
 };
 const TODO = {
