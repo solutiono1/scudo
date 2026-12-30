@@ -1,39 +1,21 @@
-# Hacksgiving 2026 — submission fit
+# Hack-mas 2026 submission
 
-## Event facts (confirmed from fly.io/hacksgiving)
+**Scudo checks coding tests from recruiters before they touch your computer.** Fake recruiters hide malware in take-home projects. Scudo runs the project on a throwaway Fly.io Sprite with fake secrets and no internet, then shows what it tried to steal.
 
-- Window: Mon Nov 23 – Sun Nov 29, 2026. Deadline: before midnight **PST**, Nov 29.
-- Winners announced: Tuesday, Dec 1, by email.
-- Requirement: an agent that runs on a Sprite, using **at least one** Sprites connector.
-- 1 entry per developer. Fly.io account required.
-- Prizes: Grand Prize $2,500, Second Place $1,500, "Weird Uncle Award" $1,000 (strangest agent).
-- Judges: Daniel Gafni (TypeSafe AI), Carter Rabasa (Box), Scott Johnston (Fly.io CEO), Asaf Ashirov (Pinecone), Michael Chiang (Ollama).
-- Submission: Google Form — link to code, a demo, a short description.
-- Video demo earns "bonus points" but explicitly does **not** affect the score.
+- Live: https://scudo-canmh.sprites.app
+- Code: https://github.com/solutiono1/scudo
 
-## Rule-by-rule checklist
+## How it uses Sprites
 
-| Requirement | How Chaperone satisfies it |
-|---|---|
-| Runs on a Sprite | Both the Coordinator and every Worker are Sprites — not a Fly Machine, not external compute. |
-| Uses ≥1 connector | Uses the **GitHub connector** as load-bearing infrastructure (zero-credential checkout + reporting). The verdict engine runs on a **self-hosted Ollama model inside the Sprite itself** (no connector needed — TypeSafeAI has no free tier, so this is the live path; the TypeSafeAI connector is coded and ready if credits come through, a one-line config change). A Pinecone connector for fingerprint caching is built but currently blocked by what looks like a Fly-side issue with Custom API connectors — see `.internal/HANDOFF.md`. Comfortably exceeds the minimum either way. |
-| 1 entry per developer | Single entry. Mode B (agent guardrail) is built as a feature of the same entry, not a second submission. |
-| Link to code + demo + description | Public repo, 90-second demo video, one-paragraph description (see `README.md`). |
-| Fly.io ToS compliance | No destructive, abusive, or malicious use beyond deliberately-malicious *test* packages run inside our own throwaway repos for demo purposes — never targeting a third party's real infrastructure. |
+- **One Sprite per check.** Each project gets a new Sprite, which is destroyed afterwards.
+- **Network policy.** Fly's `deny *` rule cuts the internet from outside the machine. Scudo tests 8 ways out before and after, and won't run the project unless all 8 are closed.
+- **Box connector.** Scudo watches a Box folder. Drop in a .zip, and the report appears beside it. No Box key is on the machine, and the Sprites that run strangers' code cannot use the connector.
+- **Automations.** A schedule wakes Scudo every 30 minutes to look in Box, and lets it sleep again.
 
-## Prize-category fit
+## What was built when
 
-| Prize | Fit | Why |
-|---|---|---|
-| Grand Prize ($2,500) | Strong | Severe, freshly-evidenced problem (real 2026 incidents), architecture that could not be faked on non-Sprite compute, broad connector usage. |
-| Second Place ($1,500) | Strong | Same strengths as Grand Prize — the realistic fallback. |
-| Weird Uncle ($1,000) | Weak, deliberately | The pitch here is credibility, not novelty — this project doesn't try to be both. |
+The take-home checker was built during Hack-mas, from December 26, 2026 (Pacific time): the chamber, web page, Box watcher, MCP server and browser button. The repo also holds an earlier project from November 2026, a pull request checker. It is archived in [docs/pr-checker.md](docs/pr-checker.md) and is not part of this entry.
 
-## Production considerations
+## Limits
 
-- The runtime monitor uses deterministic `strace` syscall interception (`connect`, `execve`, `openat`, `open`), which catches short-lived connections and sensitive reads deterministically. A hardened enterprise deployment would pair this with kernel-level eBPF probes.
-- Ecosystem support includes auto-detection for npm, Python (`pip`), and Rust (`cargo`), with npm as the primary end-to-end verified demo target.
-- Fingerprint caching runs dual-mode: persistent similarity cache local to the Coordinator Sprite for instant repeat detection, paired with a Pinecone vector document connector.
-- An automatic background orphan reaper periodically checks and destroys any temporary `chk-*` worker Sprites exceeding 10 minutes.
-
-See `SECURITY.md` for the security-specific scope and isolation model.
+It is an early project. It checks Node.js projects only, and it can miss malware that waits or hides, so it never says a project is safe. More in [SECURITY.md](SECURITY.md).

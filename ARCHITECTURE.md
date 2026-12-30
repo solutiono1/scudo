@@ -1,3 +1,5 @@
+> **Archived.** This is about the earlier pull request checker from November 2026, not the current product. Its claims and links have not been rechecked. For what Scudo does now, read the [README](README.md).
+
 # Architecture
 
 ## 1. System overview
